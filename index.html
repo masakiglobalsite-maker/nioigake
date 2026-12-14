@@ -69,6 +69,92 @@
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
 
+    <!-- 3 Slogans Banner (Top of App) -->
+    <section aria-label="三つの指針" class="bg-gradient-to-br from-[#FFFDF8] to-[#F7F3E8] rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-amber-600 inline-block"></span>
+          <h2 class="text-sm sm:text-base font-bold text-[#1E3A5F] tracking-tight">三つの指針</h2>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-200/70">3年千日の合言葉</span>
+        </div>
+        <button id="btn-toggle-slogans" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200/90 text-xs font-semibold text-amber-900 transition cursor-pointer">
+          <span id="slogan-toggle-text">詳しい解説を見る</span>
+          <svg id="slogan-toggle-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <ol class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+        <!-- Slogan 1 -->
+        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
+          <div class="flex items-start gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">①</span>
+            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">元に立ち返ろう</p>
+          </div>
+          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+            <li>30年前の会長就任時に掲げられた3つの指針の筆頭であり、今回の「3年千日」の合言葉として再び定められた。</li>
+            <li>今回は単なる振り返りではなく、「親様からお教えいただいた通りの信仰の元に一人ひとりが立ち返らせていただこう」という深い意味が込められている。</li>
+            <li>その具体的な実践として、配布された『信者の栞』を3年間毎日拝読して心に治めることが呼びかけられている。</li>
+          </ul>
+        </li>
+
+        <!-- Slogan 2 -->
+        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
+          <div class="flex items-start gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">②</span>
+            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">ご守護をいただける心と身の行いを実践しよう</p>
+          </div>
+          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+            <li>30年前の会長就任時に掲げられた2つ目の指針。</li>
+            <li>今回の講話でも「お道の教理は理屈ではなく、身に行うのがお道の教理」と述べられ、「自らの胸の掃除（ほこりを払うこと）」と「人助け」は2つにして1つとして実践することが強調されている。</li>
+          </ul>
+        </li>
+
+        <!-- Slogan 3 -->
+        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
+          <div class="flex items-start gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">③</span>
+            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">身近な人からにおいがけ・おぢばへお連れしよう</p>
+          </div>
+          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+            <li>30年前の会長就任時に掲げられた3つ目の指針。</li>
+            <li>今回の講話では、原点の『教えの理』に基づくおたすけによって道が広がった歴史が語られるとともに、翌年1年間は後継者ご夫婦が単独布教へ出発される予定が示されている。</li>
+          </ul>
+        </li>
+      </ol>
+
+      <!-- 3年千日 カウントダウン -->
+      <div class="mt-3.5 pt-3.5 border-t border-amber-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="text-xs font-bold text-[#1E3A5F] tracking-wide">3年千日 カウントダウン</span>
+            <div class="flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-slate-600">あと</span>
+              <span id="countdown-remaining" class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">1,000</span>
+              <span class="text-xs sm:text-sm font-bold text-amber-800">日</span>
+            </div>
+            <span id="countdown-meta" class="text-xs text-slate-600 tabular-nums"></span>
+          </div>
+
+          <button id="btn-countdown-settings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-300/80 text-xs font-semibold text-amber-900 transition cursor-pointer">
+            <span>⚙ 目標日を設定</span>
+          </button>
+        </div>
+
+        <div class="mt-2.5">
+          <div class="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
+            <div id="countdown-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#1E3A5F] to-amber-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span id="countdown-start-label"></span>
+            <span id="countdown-progress-text"></span>
+            <span id="countdown-target-label"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 3 Summary KPI Cards: This Week / This Month / All-Time -->
     <section aria-label="訪問件数サマリー" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
       <!-- This Week -->
@@ -341,6 +427,34 @@
     </div>
   </div>
 
+  <!-- Countdown Settings Modal -->
+  <div id="countdown-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="countdown-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="countdown-modal-title" class="text-base font-bold text-slate-800">3年千日 カウントダウン設定</h3>
+        <button id="countdown-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">開始日を入れると自動で1,000日後を目標日に計算します。目標日（最終日）を直接指定することもできます。</p>
+      <form id="countdown-form" class="space-y-3.5">
+        <div>
+          <label for="cd-start-date" class="block text-xs font-semibold text-slate-600 mb-1">開始日</label>
+          <div class="flex items-center gap-2">
+            <input id="cd-start-date" type="date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
+            <button id="btn-calc-1000" type="button" class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-900 whitespace-nowrap cursor-pointer">+1,000日計算</button>
+          </div>
+        </div>
+        <div>
+          <label for="cd-target-date" class="block text-xs font-semibold text-slate-600 mb-1">目標日（千日目のゴール日）</label>
+          <input id="cd-target-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="countdown-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">設定を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6 space-y-4">
@@ -359,9 +473,11 @@
   <script>
     (function () {
       const STORAGE_KEY = 'tenrikyo_visit_records_v1';
+      const COUNTDOWN_KEY = 'tenrikyo_sannen_sennichi_v2';
       const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
       let records = []; // [{ date: 'YYYY-MM-DD', count: number, memo: string }]
+      let countdownConfig = null; // { startDate: 'YYYY-MM-DD', targetDate: 'YYYY-MM-DD' }
       let activeTab = 'list';
       let formMode = 'add'; // 'add' | 'correct' 
       let chartMode = 'daily';
@@ -380,6 +496,66 @@
       function parseLocalISO(iso) {
         const parts = iso.split('-').map(Number);
         return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function addDaysISO(iso, days) {
+        const d = parseLocalISO(iso);
+        d.setDate(d.getDate() + days);
+        return toLocalISO(d);
+      }
+
+      function diffDaysISO(fromISO, toISO) {
+        const a = parseLocalISO(fromISO);
+        const b = parseLocalISO(toISO);
+        return Math.round((b - a) / 86400000);
+      }
+
+      function formatShortJPDate(iso) {
+        const d = parseLocalISO(iso);
+        return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+      }
+
+      function loadCountdownConfig() {
+        const fallback = { startDate: '2026-09-26', targetDate: '2029-11-24' };
+        try {
+          const raw = localStorage.getItem(COUNTDOWN_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (parsed && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(parsed.targetDate)) {
+            return parsed;
+          }
+          return fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveCountdownConfig() {
+        try {
+          localStorage.setItem(COUNTDOWN_KEY, JSON.stringify(countdownConfig));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function renderCountdown() {
+        if (!countdownConfig) countdownConfig = loadCountdownConfig();
+        const todayISO = toLocalISO(new Date());
+        const totalDays = Math.max(1, diffDaysISO(countdownConfig.startDate, countdownConfig.targetDate));
+        const rawRemaining = diffDaysISO(todayISO, countdownConfig.targetDate);
+        const remaining = Math.max(0, rawRemaining);
+        const elapsed = Math.min(totalDays, Math.max(0, diffDaysISO(countdownConfig.startDate, todayISO)));
+        const pct = Math.min(100, Math.max(0, (elapsed / totalDays) * 100));
+
+        document.getElementById('countdown-remaining').textContent = remaining.toLocaleString('ja-JP');
+        document.getElementById('countdown-meta').textContent = rawRemaining <= 0
+          ? '（目標日を達成しました！）'
+          : `（経過 ${elapsed.toLocaleString('ja-JP')}日 / 全${totalDays.toLocaleString('ja-JP')}日）`;
+        document.getElementById('countdown-progress-bar').style.width = `${pct.toFixed(1)}%`;
+        document.getElementById('countdown-start-label').textContent = `開始: ${formatShortJPDate(countdownConfig.startDate)}`;
+        document.getElementById('countdown-progress-text').textContent = `${pct.toFixed(1)}%`;
+        const targetSuffix = countdownConfig.targetDate === '2029-11-24' ? '（奉告祭）' : '';
+        document.getElementById('countdown-target-label').textContent = `目標: ${formatShortJPDate(countdownConfig.targetDate)}${targetSuffix}`;
       }
 
       function formatJapaneseDate(iso) {
@@ -579,6 +755,7 @@
       // ---------- Render All ----------
       function render() {
         const info = getTodayInfo();
+        renderCountdown();
 
         // Header date
         document.getElementById('header-today-label').textContent =
@@ -975,6 +1152,58 @@
 
       function init() {
         records = loadRecords();
+        countdownConfig = loadCountdownConfig();
+
+        // Countdown settings modal
+        function openCountdownModal() {
+          document.getElementById('cd-start-date').value = countdownConfig.startDate;
+          document.getElementById('cd-target-date').value = countdownConfig.targetDate;
+          const modal = document.getElementById('countdown-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+        function closeCountdownModal() {
+          const modal = document.getElementById('countdown-modal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+        document.getElementById('btn-countdown-settings').addEventListener('click', openCountdownModal);
+        document.getElementById('countdown-modal-close').addEventListener('click', closeCountdownModal);
+        document.getElementById('countdown-cancel').addEventListener('click', closeCountdownModal);
+        document.getElementById('btn-calc-1000').addEventListener('click', () => {
+          const startVal = document.getElementById('cd-start-date').value;
+          if (!startVal) return;
+          document.getElementById('cd-target-date').value = addDaysISO(startVal, 1000);
+        });
+        document.getElementById('countdown-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const startVal = document.getElementById('cd-start-date').value;
+          const targetVal = document.getElementById('cd-target-date').value;
+          if (!startVal || !targetVal || targetVal <= startVal) {
+            showToast('目標日は開始日より後の日付にしてください');
+            return;
+          }
+          countdownConfig = { startDate: startVal, targetDate: targetVal };
+          saveCountdownConfig();
+          closeCountdownModal();
+          renderCountdown();
+          showToast('3年千日の目標日を設定しました');
+        });
+
+        // Toggle 3 slogans detailed explanation
+        const sloganToggleBtn = document.getElementById('btn-toggle-slogans');
+        if (sloganToggleBtn) {
+          sloganToggleBtn.addEventListener('click', () => {
+            const expanded = sloganToggleBtn.getAttribute('aria-expanded') === 'true';
+            const next = !expanded;
+            sloganToggleBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+            document.getElementById('slogan-toggle-text').textContent = next ? '解説を閉じる' : '詳しい解説を見る';
+            document.getElementById('slogan-toggle-icon').classList.toggle('rotate-180', next);
+            document.querySelectorAll('.slogan-detail').forEach(el => {
+              el.classList.toggle('hidden', !next);
+            });
+          });
+        }
         const todayISO = toLocalISO(new Date());
         document.getElementById('input-date').value = todayISO;
 
