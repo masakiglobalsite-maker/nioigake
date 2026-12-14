@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天理教 個別訪問 記録帳</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: #F7F6F2;
+      color: #1F2937;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar for table */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1EFEA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+
+  <!-- Header -->
+  <header class="bg-[#1E3A5F] text-white shadow-sm sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4.5v-6h3v6H18a1 1 0 001-1V9.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">個別訪問 記録帳</h1>
+          <p id="header-today-label" class="text-xs text-slate-200 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium transition cursor-pointer" title="CSV形式で保存">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          <span class="hidden sm:inline">CSV出力</span>
+        </button>
+        <button id="btn-import-trigger" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium transition cursor-pointer" title="CSVファイルを読み込み">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
+          </svg>
+          <span class="hidden sm:inline">読込</span>
+        </button>
+        <input id="input-import-file" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- 3 Summary KPI Cards: This Week / This Month / All-Time -->
+    <section aria-label="訪問件数サマリー" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <!-- This Week -->
+      <div class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">今週の訪問</span>
+          <span id="kpi-week-range" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70"></span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpi-week-total" class="text-3xl sm:text-4xl font-extrabold text-[#1E3A5F] tabular-nums">0</span>
+          <span class="text-sm font-semibold text-slate-500">件</span>
+        </div>
+        <p id="kpi-week-sub" class="mt-1.5 text-xs text-slate-500">訪問日数: 0日</p>
+      </div>
+
+      <!-- This Month -->
+      <div class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">今月の訪問</span>
+          <span id="kpi-month-label" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200/70"></span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpi-month-total" class="text-3xl sm:text-4xl font-extrabold text-[#1E3A5F] tabular-nums">0</span>
+          <span class="text-sm font-semibold text-slate-500">件</span>
+        </div>
+        <p id="kpi-month-sub" class="mt-1.5 text-xs text-slate-500">訪問日数: 0日・平均 0.0件/日</p>
+      </div>
+
+      <!-- All-Time Total -->
+      <div class="bg-[#1E3A5F] text-white rounded-2xl border border-[#1E3A5F] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-200">今までの累計</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/15 text-amber-200">全期間</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpi-all-total" class="text-3xl sm:text-4xl font-extrabold text-white tabular-nums">0</span>
+          <span class="text-sm font-semibold text-slate-200">件</span>
+        </div>
+        <p id="kpi-all-sub" class="mt-1.5 text-xs text-slate-300">累計訪問日数: 0日</p>
+      </div>
+    </section>
+
+    <!-- Daily Entry & Correction Form -->
+    <section aria-label="訪問件数の入力と訂正" class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span id="form-accent-bar" class="w-1.5 h-5 rounded-full bg-[#1E3A5F] inline-block"></span>
+          <h2 id="form-heading" class="text-base font-bold text-slate-800">今日の件数を記録する</h2>
+        </div>
+
+        <!-- Mode Switcher: Add vs Correct -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold" role="group" aria-label="入力モード切替">
+          <button id="mode-btn-add" type="button" class="px-3 py-1.5 rounded-lg bg-[#1E3A5F] text-white shadow-sm transition cursor-pointer">
+            ＋ 件数を記録
+          </button>
+          <button id="mode-btn-correct" type="button" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            ✎ 件数を訂正
+          </button>
+        </div>
+      </div>
+
+      <!-- Correction Mode Banner & Quick Date Picker -->
+      <div id="correction-bar" class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200/80 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-amber-900">訂正したい日付を選ぶと現在の件数が読み込まれます。正しい件数に書き換えて保存してください。</p>
+          <select id="select-recorded-date" aria-label="記録済みの日付から選ぶ" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 cursor-pointer">
+            <option value="">記録済みの日付から選ぶ…</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <span id="existing-date-hint" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full hidden"></span>
+      </div>
+
+      <form id="visit-form" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+          <!-- Date -->
+          <div class="sm:col-span-4">
+            <label for="input-date" class="block text-xs font-semibold text-slate-600 mb-1.5">日付</label>
+            <input id="input-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] focus:bg-white transition" />
+          </div>
+
+          <!-- Count with quick buttons -->
+          <div class="sm:col-span-4">
+            <label id="label-input-count" for="input-count" class="block text-xs font-semibold text-slate-600 mb-1.5">訪問件数</label>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-minus-1" type="button" class="w-10 h-10 shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer" aria-label="1件減らす">−</button>
+              <div class="relative flex-1">
+                <input id="input-count" type="number" min="0" max="9999" step="1" value="1" required class="w-full px-3 py-2.5 pr-8 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-base font-bold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] focus:bg-white transition" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">件</span>
+              </div>
+              <button id="btn-plus-1" type="button" class="w-10 h-10 shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer" aria-label="1件増やす">＋</button>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="sm:col-span-4">
+            <button id="btn-submit-visit" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+              <span id="btn-submit-label">記録する</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick add chips + Duplicate mode -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex items-center gap-1.5" role="group" aria-label="件数クイック加算">
+            <span class="text-xs text-slate-400 mr-1">クイック加算:</span>
+            <button type="button" data-quick="3" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+3</button>
+            <button type="button" data-quick="5" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+5</button>
+            <button type="button" data-quick="10" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+10</button>
+          </div>
+          <label id="wrap-mode-add" class="inline-flex items-center gap-1.5 text-xs text-slate-600 select-none cursor-pointer bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+            <input id="input-mode-add" type="checkbox" checked class="rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]" />
+            <span>同日は加算</span>
+          </label>
+        </div>
+
+        <!-- Dedicated Conversation Notes Textarea -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="input-memo" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-7 6l-3 2V5a2 2 0 012-2h14a2 2 0 012 2v11a2 2 0 01-2 2H6z" />
+              </svg>
+              出会った方・お話メモ（任意）
+            </label>
+            <span id="memo-char-count" class="text-[11px] text-slate-400 tabular-nums">0 / 2000文字</span>
+          </div>
+          <textarea id="input-memo" rows="3" maxlength="2000" placeholder="例：〇〇様と玄関先でお話しできた。ご家族の体調のお話や、また伺う約束など（改行して複数名分も記録できます）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-800 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/25 focus:border-[#1E3A5F] focus:bg-white transition resize-y"></textarea>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabs: List / Chart / Monthly Summary -->
+    <section class="bg-white rounded-2xl border border-[#E7E5E0] shadow-sm overflow-hidden">
+      <div class="border-b border-[#E7E5E0] px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1" role="tablist">
+          <button id="tab-list" type="button" role="tab" aria-selected="true" class="tab-btn px-3.5 py-2.5 text-sm font-bold border-b-2 border-[#1E3A5F] text-[#1E3A5F] transition cursor-pointer">訪問一覧</button>
+          <button id="tab-monthly" type="button" role="tab" aria-selected="false" class="tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer">月別集計</button>
+          <button id="tab-chart" type="button" role="tab" aria-selected="false" class="tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer">グラフ推移</button>
+        </div>
+
+        <!-- Filter & Memo Search controls for List view -->
+        <div id="list-filters" class="flex flex-wrap items-center gap-2 pb-2.5 sm:pb-0">
+          <input id="filter-search" type="search" placeholder="メモ・お名前で検索…" aria-label="メモやお名前で検索" class="w-40 sm:w-48 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]" />
+          <select id="filter-period" aria-label="表示期間の絞り込み" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 cursor-pointer">
+            <option value="all">すべて表示</option>
+            <option value="week">今週のみ</option>
+            <option value="month">今月のみ</option>
+          </select>
+          <span id="filter-subtotal" class="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap"></span>
+        </div>
+      </div>
+
+      <!-- Panel 1: Visit List -->
+      <div id="panel-list" class="p-4 sm:p-6">
+        <div id="empty-state" class="py-10 text-center hidden">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">まだ記録がありません</p>
+          <p class="text-xs text-slate-500 mt-1">上のフォームから今日の訪問件数を入力すると、ここに一覧と累計が表示されます。</p>
+        </div>
+
+        <div id="table-wrapper" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-2.5 pr-3 whitespace-nowrap">日付</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">件数</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">その時点の累計</th>
+                <th class="py-2.5 px-3">出会った方・お話メモ</th>
+                <th class="py-2.5 pl-3 text-right whitespace-nowrap">操作</th>
+              </tr>
+            </thead>
+            <tbody id="records-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel 2: Monthly Summary -->
+      <div id="panel-monthly" class="p-4 sm:p-6 hidden">
+        <div id="monthly-empty" class="py-10 text-center text-sm text-slate-500 hidden">
+          記録が追加されると、月ごとの合計件数と訪問日数がここにまとまります。
+        </div>
+        <div id="monthly-table-wrapper" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-2.5 pr-3">年月</th>
+                <th class="py-2.5 px-3 text-right">合計件数</th>
+                <th class="py-2.5 px-3 text-right">訪問日数</th>
+                <th class="py-2.5 pl-3 text-right">1日平均</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel 3: Chart -->
+      <div id="panel-chart" class="p-4 sm:p-6 hidden">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <p class="text-xs text-slate-500">訪問件数の推移をグラフで確認できます</p>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+            <button id="chart-mode-daily" type="button" class="px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer">直近14日</button>
+            <button id="chart-mode-monthly" type="button" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">月別</button>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="visits-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer note & Clear Data -->
+    <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
+      <p>※ 入力した記録はこのブラウザ内に自動保存されます。定期的な「CSV出力」でのバックアップをおすすめします。</p>
+      <button id="btn-clear-all" type="button" class="text-slate-400 hover:text-rose-600 underline transition cursor-pointer">全データを削除</button>
+    </footer>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-modal-title" class="text-base font-bold text-slate-800">件数を訂正・修正</h3>
+        <button id="edit-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
+      </div>
+      <form id="edit-form" class="space-y-3.5">
+        <input id="edit-original-date" type="hidden" />
+        <div>
+          <label for="edit-date" class="block text-xs font-semibold text-slate-600 mb-1">日付</label>
+          <input id="edit-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
+        </div>
+        <div>
+          <label for="edit-count" class="block text-xs font-semibold text-slate-600 mb-1">訂正後の訪問件数</label>
+          <input id="edit-count" type="number" min="0" max="9999" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
+        </div>
+        <div>
+          <label for="edit-memo" class="block text-xs font-semibold text-slate-600 mb-1">出会った方・お話メモ</label>
+          <textarea id="edit-memo" rows="4" maxlength="2000" placeholder="出会った方のお名前やお話しした内容など" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] resize-y"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Memo Detail Modal -->
+  <div id="memo-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="memo-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="memo-modal-title" class="text-base font-bold text-slate-800">出会った方・お話メモ</h3>
+          <p id="memo-modal-meta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="memo-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
+      </div>
+      <div id="memo-modal-body" class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E7E5E0] text-sm text-slate-800 leading-relaxed whitespace-pre-wrap max-h-80 overflow-y-auto"></div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="memo-modal-edit" type="button" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-sm font-bold cursor-pointer">✎ 編集する</button>
+        <button id="memo-modal-ok" type="button" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6 space-y-4">
+      <h3 id="confirm-modal-title" class="text-base font-bold text-slate-800">確認</h3>
+      <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'tenrikyo_visit_records_v1';
+      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+      let records = []; // [{ date: 'YYYY-MM-DD', count: number, memo: string }]
+      let activeTab = 'list';
+      let formMode = 'add'; // 'add' | 'correct' 
+      let chartMode = 'daily';
+      let chartInstance = null;
+      let pendingConfirmAction = null;
+      let toastTimer = null;
+
+      // ---------- Date Helpers (Local Time) ----------
+      function toLocalISO(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseLocalISO(iso) {
+        const parts = iso.split('-').map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function formatJapaneseDate(iso) {
+        const d = parseLocalISO(iso);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const w = WEEKDAYS[d.getDay()];
+        return `${y}/${String(m).padStart(2, '0')}/${String(day).padStart(2, '0')} (${w})`;
+      }
+
+      function getMondayOfWeek(d) {
+        const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const day = copy.getDay(); // 0=Sun, 1=Mon...
+        const diff = day === 0 ? -6 : 1 - day;
+        copy.setDate(copy.getDate() + diff);
+        return copy;
+      }
+
+      function getSundayOfWeek(monday) {
+        const copy = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate());
+        copy.setDate(copy.getDate() + 6);
+        return copy;
+      }
+
+      function getTodayInfo() {
+        const now = new Date();
+        const todayISO = toLocalISO(now);
+        const mon = getMondayOfWeek(now);
+        const sun = getSundayOfWeek(mon);
+        const monthPrefix = todayISO.slice(0, 7);
+        return {
+          now,
+          todayISO,
+          weekStartISO: toLocalISO(mon),
+          weekEndISO: toLocalISO(sun),
+          weekRangeLabel: `${mon.getMonth() + 1}/${mon.getDate()}〜${sun.getMonth() + 1}/${sun.getDate()}`,
+          monthPrefix,
+          monthLabel: `${now.getFullYear()}年${now.getMonth() + 1}月`
+        };
+      }
+
+      // ---------- Storage ----------
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .filter(r => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+            .map(r => ({
+              date: r.date,
+              count: Math.max(0, parseInt(r.count, 10) || 0),
+              memo: typeof r.memo === 'string' ? r.memo : ''
+            }));
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      // ---------- UI Feedback ----------
+      function showToast(message) {
+        const el = document.getElementById('toast');
+        el.textContent = message;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function openConfirmModal(title, message, okLabel, onConfirm) {
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-message').textContent = message;
+        document.getElementById('confirm-ok').textContent = okLabel || '削除する';
+        pendingConfirmAction = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingConfirmAction = null;
+      }
+
+      // ---------- Hint & Correction Sync for Selected Date ----------
+      function populateRecordedDateSelect() {
+        const sel = document.getElementById('select-recorded-date');
+        if (!sel) return;
+        const curDate = document.getElementById('input-date').value;
+        const sortedDesc = [...records].sort((a, b) => b.date.localeCompare(a.date));
+        sel.innerHTML = '<option value="">記録済みの日付から選ぶ…</option>' +
+          sortedDesc.map(r => `<option value="${escapeHTML(r.date)}">${escapeHTML(formatJapaneseDate(r.date))}（${r.count}件）</option>`).join('');
+        if (sortedDesc.some(r => r.date === curDate)) {
+          sel.value = curDate;
+        }
+      }
+
+      function loadSelectedDateForCorrection() {
+        if (formMode !== 'correct') return;
+        const dateVal = document.getElementById('input-date').value;
+        const existing = records.find(r => r.date === dateVal);
+        if (existing) {
+          document.getElementById('input-count').value = existing.count;
+          document.getElementById('input-memo').value = existing.memo || '';
+        } else {
+          document.getElementById('input-count').value = 0;
+          document.getElementById('input-memo').value = '';
+        }
+        const memoEl = document.getElementById('input-memo');
+        const countEl = document.getElementById('memo-char-count');
+        if (memoEl && countEl) countEl.textContent = `${memoEl.value.length} / 2000文字`;
+      }
+
+      function setFormMode(mode) {
+        formMode = mode;
+        const isCorrect = mode === 'correct';
+        const btnAdd = document.getElementById('mode-btn-add');
+        const btnCor = document.getElementById('mode-btn-correct');
+        const heading = document.getElementById('form-heading');
+        const bar = document.getElementById('form-accent-bar');
+        const corBar = document.getElementById('correction-bar');
+        const submitBtn = document.getElementById('btn-submit-visit');
+        const submitLabel = document.getElementById('btn-submit-label');
+        const countLabel = document.getElementById('label-input-count');
+        const wrapModeAdd = document.getElementById('wrap-mode-add');
+
+        if (isCorrect) {
+          btnCor.className = 'px-3 py-1.5 rounded-lg bg-amber-600 text-white shadow-sm transition cursor-pointer';
+          btnAdd.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          heading.textContent = '記録済みの件数を訂正する';
+          bar.className = 'w-1.5 h-5 rounded-full bg-amber-500 inline-block';
+          corBar.classList.remove('hidden');
+          submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2';
+          submitLabel.textContent = '✎ この件数に訂正する';
+          countLabel.textContent = '訂正後の訪問件数';
+          wrapModeAdd.classList.add('hidden');
+          populateRecordedDateSelect();
+          loadSelectedDateForCorrection();
+        } else {
+          btnAdd.className = 'px-3 py-1.5 rounded-lg bg-[#1E3A5F] text-white shadow-sm transition cursor-pointer';
+          btnCor.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          heading.textContent = '今日の件数を記録する';
+          bar.className = 'w-1.5 h-5 rounded-full bg-[#1E3A5F] inline-block';
+          corBar.classList.add('hidden');
+          submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2';
+          submitLabel.textContent = '記録する';
+          countLabel.textContent = '訪問件数';
+          wrapModeAdd.classList.remove('hidden');
+          document.getElementById('input-count').value = 1;
+          document.getElementById('input-memo').value = '';
+        }
+        updateSelectedDateHint();
+      }
+
+      function updateSelectedDateHint() {
+        const dateVal = document.getElementById('input-date').value;
+        const hintEl = document.getElementById('existing-date-hint');
+        const existing = records.find(r => r.date === dateVal);
+        if (existing) {
+          hintEl.textContent = formMode === 'correct'
+            ? `現在の記録: ${existing.count} 件（この数値を上書き訂正します）`
+            : `この日は現在 ${existing.count} 件 記録済み`;
+          hintEl.classList.remove('hidden');
+        } else if (formMode === 'correct') {
+          hintEl.textContent = 'この日はまだ記録がありません（入力した件数で新規登録されます）';
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      }
+
+      // ---------- Escape HTML ----------
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ---------- Render All ----------
+      function render() {
+        const info = getTodayInfo();
+
+        // Header date
+        document.getElementById('header-today-label').textContent =
+          `本日: ${info.now.getFullYear()}年${info.now.getMonth() + 1}月${info.now.getDate()}日 (${WEEKDAYS[info.now.getDay()]})`;
+
+        // Sort chronologically ascending to compute running cumulative total
+        const sortedAsc = [...records].sort((a, b) => a.date.localeCompare(b.date));
+        const runningMap = new Map();
+        let runningTotal = 0;
+        for (const r of sortedAsc) {
+          runningTotal += r.count;
+          runningMap.set(r.date, runningTotal);
+        }
+
+        // Compute KPIs
+        let weekTotal = 0;
+        let weekDays = 0;
+        let monthTotal = 0;
+        let monthDays = 0;
+        let allTotal = runningTotal;
+        let allDays = records.filter(r => r.count > 0).length;
+
+        for (const r of records) {
+          if (r.date >= info.weekStartISO && r.date <= info.weekEndISO) {
+            weekTotal += r.count;
+            if (r.count > 0) weekDays++;
+          }
+          if (r.date.startsWith(info.monthPrefix)) {
+            monthTotal += r.count;
+            if (r.count > 0) monthDays++;
+          }
+        }
+
+        const monthAvg = monthDays > 0 ? (monthTotal / monthDays).toFixed(1) : '0.0';
+
+        document.getElementById('kpi-week-range').textContent = info.weekRangeLabel;
+        document.getElementById('kpi-week-total').textContent = weekTotal.toLocaleString('ja-JP');
+        document.getElementById('kpi-week-sub').textContent = `訪問日数: ${weekDays}日`;
+
+        document.getElementById('kpi-month-label').textContent = info.monthLabel;
+        document.getElementById('kpi-month-total').textContent = monthTotal.toLocaleString('ja-JP');
+        document.getElementById('kpi-month-sub').textContent = `訪問日数: ${monthDays}日・平均 ${monthAvg}件/日`;
+
+        document.getElementById('kpi-all-total').textContent = allTotal.toLocaleString('ja-JP');
+        document.getElementById('kpi-all-sub').textContent = `累計訪問日数: ${allDays}日`;
+
+        populateRecordedDateSelect();
+        updateSelectedDateHint();
+        renderList(info, runningMap);
+        renderMonthly();
+        if (activeTab === 'chart') {
+          renderChart();
+        }
+      }
+
+      function renderList(info, runningMap) {
+        const filterVal = document.getElementById('filter-period').value;
+        const searchEl = document.getElementById('filter-search');
+        const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        let filtered = [...records].sort((a, b) => b.date.localeCompare(a.date));
+
+        if (filterVal === 'week') {
+          filtered = filtered.filter(r => r.date >= info.weekStartISO && r.date <= info.weekEndISO);
+        } else if (filterVal === 'month') {
+          filtered = filtered.filter(r => r.date.startsWith(info.monthPrefix));
+        }
+        if (query) {
+          filtered = filtered.filter(r =>
+            (r.memo && r.memo.toLowerCase().includes(query)) ||
+            r.date.includes(query) ||
+            formatJapaneseDate(r.date).toLowerCase().includes(query)
+          );
+        }
+
+        const subtotal = filtered.reduce((sum, r) => sum + r.count, 0);
+        document.getElementById('filter-subtotal').textContent =
+          `${filtered.length}日・計 ${subtotal.toLocaleString('ja-JP')}件`;
+
+        const emptyEl = document.getElementById('empty-state');
+        const tableWrap = document.getElementById('table-wrapper');
+        const tbody = document.getElementById('records-tbody');
+
+        if (filtered.length === 0) {
+          emptyEl.classList.remove('hidden');
+          tableWrap.classList.add('hidden');
+          tbody.innerHTML = '';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        tableWrap.classList.remove('hidden');
+
+        tbody.innerHTML = filtered.map(r => {
+          const isToday = r.date === info.todayISO;
+          const cum = runningMap.get(r.date) || 0;
+          const todayBadge = isToday
+            ? '<span class="ml-1.5 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 align-middle">今日</span>'
+            : '';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 pr-3 font-medium text-slate-800 whitespace-nowrap tabular-nums">
+                ${escapeHTML(formatJapaneseDate(r.date))}${todayBadge}
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums">
+                <span class="font-bold text-[#1E3A5F] text-base">${r.count.toLocaleString('ja-JP')}</span>
+                <span class="text-xs text-slate-500 ml-0.5">件</span>
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums text-slate-600 font-medium">
+                ${cum.toLocaleString('ja-JP')} <span class="text-xs text-slate-400">件</span>
+              </td>
+              <td class="py-3 px-3 text-slate-700 text-xs sm:text-sm max-w-[280px]">
+                ${r.memo
+                  ? `<button type="button" data-action="view-memo" data-date="${escapeHTML(r.date)}" class="text-left group cursor-pointer w-full">
+                       <div class="whitespace-pre-line line-clamp-2 leading-relaxed group-hover:text-[#1E3A5F] transition">${escapeHTML(r.memo)}</div>
+                       <span class="text-[11px] font-semibold text-amber-700 group-hover:underline">全文を見る</span>
+                     </button>`
+                  : '<span class="text-slate-300">—</span>'}
+              </td>
+              <td class="py-3 pl-3 text-right whitespace-nowrap">
+                <button type="button" data-action="edit" data-date="${escapeHTML(r.date)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold mr-1.5 transition cursor-pointer">✎ 件数を訂正</button>
+                <button type="button" data-action="delete" data-date="${escapeHTML(r.date)}" class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">削除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderMonthly() {
+        const map = new Map();
+        for (const r of records) {
+          const ym = r.date.slice(0, 7);
+          const cur = map.get(ym) || { ym, total: 0, days: 0 };
+          cur.total += r.count;
+          if (r.count > 0) cur.days += 1;
+          map.set(ym, cur);
+        }
+
+        const list = Array.from(map.values()).sort((a, b) => b.ym.localeCompare(a.ym));
+        const emptyEl = document.getElementById('monthly-empty');
+        const wrapEl = document.getElementById('monthly-table-wrapper');
+        const tbody = document.getElementById('monthly-tbody');
+
+        if (list.length === 0) {
+          emptyEl.classList.remove('hidden');
+          wrapEl.classList.add('hidden');
+          tbody.innerHTML = '';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+
+        tbody.innerHTML = list.map(m => {
+          const [y, mo] = m.ym.split('-');
+          const avg = m.days > 0 ? (m.total / m.days).toFixed(1) : '0.0';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 pr-3 font-semibold text-slate-800 whitespace-nowrap">${Number(y)}年${Number(mo)}月</td>
+              <td class="py-3 px-3 text-right font-bold text-[#1E3A5F] tabular-nums whitespace-nowrap">${m.total.toLocaleString('ja-JP')} <span class="text-xs font-normal text-slate-500">件</span></td>
+              <td class="py-3 px-3 text-right text-slate-600 tabular-nums whitespace-nowrap">${m.days}日</td>
+              <td class="py-3 pl-3 text-right text-slate-600 tabular-nums whitespace-nowrap">${avg}件/日</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderChart() {
+        const canvas = document.getElementById('visits-chart');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        let labels = [];
+        let data = [];
+
+        if (chartMode === 'daily') {
+          const now = new Date();
+          const map = new Map(records.map(r => [r.date, r.count]));
+          for (let i = 13; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const iso = toLocalISO(d);
+            labels.push(`${d.getMonth() + 1}/${d.getDate()}`);
+            data.push(map.get(iso) || 0);
+          }
+        } else {
+          const now = new Date();
+          const monthMap = new Map();
+          for (const r of records) {
+            const ym = r.date.slice(0, 7);
+            monthMap.set(ym, (monthMap.get(ym) || 0) + r.count);
+          }
+          for (let i = 5; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            labels.push(`${d.getFullYear()}/${d.getMonth() + 1}月`);
+            data.push(monthMap.get(ym) || 0);
+          }
+        }
+
+        if (chartInstance) {
+          chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: '訪問件数',
+              data,
+              backgroundColor: '#1E3A5F',
+              hoverBackgroundColor: '#D97706',
+              borderRadius: 6,
+              maxBarThickness: 36
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.parsed.y} 件`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0,
+                  callback: v => `${v}件`
+                },
+                grid: { color: '#F1F5F9' }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // ---------- CSV Export / Import ----------
+      function exportCSV() {
+        if (records.length === 0) {
+          showToast('出力する記録がありません');
+          return;
+        }
+        const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+        const rows = [['日付', '件数', 'メモ']];
+        for (const r of sorted) {
+          const safeMemo = `"${String(r.memo || '').replace(/"/g, '""')}"`;
+          rows.push([r.date, String(r.count), safeMemo]);
+        }
+        const csvContent = '\uFEFF' + rows.map(row => row.join(',')).join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tenrikyo_visits_${toLocalISO(new Date())}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSVファイルを出力しました');
+      }
+
+      function parseCSVRows(text) {
+        const rows = [];
+        let row = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"' && text[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cur);
+              cur = '';
+            } else if (ch === '\r' && text[i + 1] === '\n') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        if (cur.length > 0 || row.length > 0) {
+          row.push(cur);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function handleImportFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+          if (!text) {
+            showToast('ファイルが空でした');
+            return;
+          }
+          let imported = [];
+          if (text.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(text);
+              if (Array.isArray(parsed)) {
+                imported = parsed
+                  .filter(r => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+                  .map(r => ({
+                    date: r.date,
+                    count: Math.max(0, parseInt(r.count, 10) || 0),
+                    memo: typeof r.memo === 'string' ? r.memo : ''
+                  }));
+              }
+            } catch (e) {
+              showToast('JSONの読み込みに失敗しました');
+              return;
+            }
+          } else {
+            const parsedRows = parseCSVRows(text);
+            for (let i = 0; i < parsedRows.length; i++) {
+              const cols = parsedRows[i];
+              if (cols.length < 2) continue;
+              const dateStr = cols[0].trim().replace(/\//g, '-');
+              if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(dateStr)) continue;
+              const [y, m, d] = dateStr.split('-');
+              const normDate = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+              const count = Math.max(0, parseInt(cols[1].trim(), 10) || 0);
+              const memo = (cols[2] || '').trim();
+              imported.push({ date: normDate, count, memo });
+            }
+          }
+
+          if (imported.length === 0) {
+            showToast('読み込める記録が見つかりませんでした');
+            return;
+          }
+
+          // Merge by date (imported overwrites same date)
+          const map = new Map(records.map(r => [r.date, r]));
+          for (const item of imported) {
+            map.set(item.date, item);
+          }
+          records = Array.from(map.values());
+          saveRecords();
+          render();
+          showToast(`${imported.length}件の記録を読み込みました`);
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      // ---------- Event Listeners ----------
+      function switchTab(tab) {
+        activeTab = tab;
+        const tabs = [
+          { id: 'tab-list', panel: 'panel-list', key: 'list' },
+          { id: 'tab-monthly', panel: 'panel-monthly', key: 'monthly' },
+          { id: 'tab-chart', panel: 'panel-chart', key: 'chart' }
+        ];
+        for (const t of tabs) {
+          const btn = document.getElementById(t.id);
+          const panel = document.getElementById(t.panel);
+          const active = t.key === tab;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = active
+            ? 'tab-btn px-3.5 py-2.5 text-sm font-bold border-b-2 border-[#1E3A5F] text-[#1E3A5F] transition cursor-pointer'
+            : 'tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer';
+          panel.classList.toggle('hidden', !active);
+        }
+        document.getElementById('list-filters').classList.toggle('hidden', tab !== 'list');
+        if (tab === 'chart') {
+          renderChart();
+        }
+      }
+
+      function init() {
+        records = loadRecords();
+        const todayISO = toLocalISO(new Date());
+        document.getElementById('input-date').value = todayISO;
+
+        // Form submission
+        document.getElementById('visit-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const dateVal = document.getElementById('input-date').value;
+          const countVal = parseInt(document.getElementById('input-count').value, 10);
+          const memoVal = document.getElementById('input-memo').value.trim();
+          const isAddMode = formMode === 'add' && document.getElementById('input-mode-add').checked;
+
+          if (!dateVal || isNaN(countVal) || countVal < 0) {
+            showToast('日付と件数を正しく入力してください');
+            return;
+          }
+
+          const existingIdx = records.findIndex(r => r.date === dateVal);
+          if (existingIdx >= 0) {
+            const cur = records[existingIdx];
+            if (isAddMode) {
+              cur.count += countVal;
+              if (memoVal) {
+                cur.memo = cur.memo ? `${cur.memo}\n${memoVal}` : memoVal;
+              }
+              showToast(`${formatJapaneseDate(dateVal)} に +${countVal}件 を加算しました（計 ${cur.count}件）`);
+            } else {
+              const prev = cur.count;
+              cur.count = countVal;
+              cur.memo = memoVal;
+              showToast(`${formatJapaneseDate(dateVal)} を ${prev}件 → ${countVal}件 に訂正しました`);
+            }
+          } else {
+            records.push({ date: dateVal, count: countVal, memo: memoVal });
+            showToast(`${formatJapaneseDate(dateVal)} に ${countVal}件 を記録しました`);
+          }
+
+          if (formMode === 'add') {
+            document.getElementById('input-memo').value = '';
+            const countEl = document.getElementById('memo-char-count');
+            if (countEl) countEl.textContent = '0 / 2000文字';
+          }
+          saveRecords();
+          render();
+        });
+
+        // Mode switcher (Add vs Correct)
+        document.getElementById('mode-btn-add').addEventListener('click', () => setFormMode('add'));
+        document.getElementById('mode-btn-correct').addEventListener('click', () => setFormMode('correct'));
+
+        // Quick select recorded date in correction mode
+        document.getElementById('select-recorded-date').addEventListener('change', e => {
+          const val = e.target.value;
+          if (!val) return;
+          document.getElementById('input-date').value = val;
+          loadSelectedDateForCorrection();
+          updateSelectedDateHint();
+        });
+
+        // Date change hint & correction load
+        document.getElementById('input-date').addEventListener('change', () => {
+          loadSelectedDateForCorrection();
+          updateSelectedDateHint();
+          const sel = document.getElementById('select-recorded-date');
+          if (sel) sel.value = records.some(r => r.date === document.getElementById('input-date').value)
+            ? document.getElementById('input-date').value
+            : '';
+        });
+
+        // Plus / minus buttons
+        document.getElementById('btn-minus-1').addEventListener('click', () => {
+          const el = document.getElementById('input-count');
+          const v = Math.max(0, (parseInt(el.value, 10) || 0) - 1);
+          el.value = v;
+        });
+
+        document.getElementById('btn-plus-1').addEventListener('click', () => {
+          const el = document.getElementById('input-count');
+          const v = Math.min(9999, (parseInt(el.value, 10) || 0) + 1);
+          el.value = v;
+        });
+
+        // Quick count buttons
+        document.querySelectorAll('.quick-count-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const add = parseInt(btn.getAttribute('data-quick'), 10) || 0;
+            const el = document.getElementById('input-count');
+            const v = Math.min(9999, (parseInt(el.value, 10) || 0) + add);
+            el.value = v;
+          });
+        });
+
+        // Tabs
+        document.getElementById('tab-list').addEventListener('click', () => switchTab('list'));
+        document.getElementById('tab-monthly').addEventListener('click', () => switchTab('monthly'));
+        document.getElementById('tab-chart').addEventListener('click', () => switchTab('chart'));
+
+        // Memo character counter
+        function updateMemoCharCount() {
+          const memoEl = document.getElementById('input-memo');
+          const countEl = document.getElementById('memo-char-count');
+          if (memoEl && countEl) {
+            countEl.textContent = `${memoEl.value.length} / 2000文字`;
+          }
+        }
+        document.getElementById('input-memo').addEventListener('input', updateMemoCharCount);
+
+        // Filter & Search
+        document.getElementById('filter-period').addEventListener('change', render);
+        document.getElementById('filter-search').addEventListener('input', render);
+
+        // Chart mode toggle
+        document.getElementById('chart-mode-daily').addEventListener('click', () => {
+          chartMode = 'daily';
+          document.getElementById('chart-mode-daily').className = 'px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer';
+          document.getElementById('chart-mode-monthly').className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          renderChart();
+        });
+
+        document.getElementById('chart-mode-monthly').addEventListener('click', () => {
+          chartMode = 'monthly';
+          document.getElementById('chart-mode-monthly').className = 'px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer';
+          document.getElementById('chart-mode-daily').className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          renderChart();
+        });
+
+        let activeMemoDate = null;
+
+        function openEditModal(target) {
+          document.getElementById('edit-original-date').value = target.date;
+          document.getElementById('edit-date').value = target.date;
+          document.getElementById('edit-count').value = target.count;
+          document.getElementById('edit-memo').value = target.memo || '';
+          const modal = document.getElementById('edit-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+
+        function openMemoModal(target) {
+          activeMemoDate = target.date;
+          document.getElementById('memo-modal-meta').textContent = `${formatJapaneseDate(target.date)} ・ 訪問 ${target.count}件`;
+          document.getElementById('memo-modal-body').textContent = target.memo || '';
+          const modal = document.getElementById('memo-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+
+        function closeMemoModal() {
+          const modal = document.getElementById('memo-modal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          activeMemoDate = null;
+        }
+
+        document.getElementById('memo-modal-close').addEventListener('click', closeMemoModal);
+        document.getElementById('memo-modal-ok').addEventListener('click', closeMemoModal);
+        document.getElementById('memo-modal-edit').addEventListener('click', () => {
+          const d = activeMemoDate;
+          closeMemoModal();
+          const target = records.find(r => r.date === d);
+          if (target) openEditModal(target);
+        });
+
+        // Table delegated actions (View Memo / Edit / Delete)
+        document.getElementById('records-tbody').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const dateVal = btn.getAttribute('data-date');
+          const target = records.find(r => r.date === dateVal);
+          if (!target) return;
+
+          if (action === 'view-memo') {
+            openMemoModal(target);
+          } else if (action === 'edit') {
+            openEditModal(target);
+          } else if (action === 'delete') {
+            openConfirmModal(
+              '記録を削除しますか？',
+              `${formatJapaneseDate(target.date)}（${target.count}件）の記録を削除します。`,
+              '削除する',
+              () => {
+                records = records.filter(r => r.date !== dateVal);
+                saveRecords();
+                render();
+                showToast('記録を削除しました');
+              }
+            );
+          }
+        });
+
+        // Edit Modal handlers
+        function closeEditModal() {
+          const modal = document.getElementById('edit-modal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+        document.getElementById('edit-modal-close').addEventListener('click', closeEditModal);
+        document.getElementById('edit-cancel').addEventListener('click', closeEditModal);
+
+        document.getElementById('edit-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const origDate = document.getElementById('edit-original-date').value;
+          const newDate = document.getElementById('edit-date').value;
+          const newCount = Math.max(0, parseInt(document.getElementById('edit-count').value, 10) || 0);
+          const newMemo = document.getElementById('edit-memo').value.trim();
+
+          records = records.filter(r => r.date !== origDate);
+          const existingNew = records.find(r => r.date === newDate);
+          if (existingNew) {
+            existingNew.count = newCount;
+            existingNew.memo = newMemo;
+          } else {
+            records.push({ date: newDate, count: newCount, memo: newMemo });
+          }
+          saveRecords();
+          closeEditModal();
+          render();
+          showToast('記録を更新しました');
+        });
+
+        // Confirm Modal handlers
+        document.getElementById('confirm-cancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          const fn = pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+
+        // Export / Import
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('btn-import-trigger').addEventListener('click', () => {
+          document.getElementById('input-import-file').click();
+        });
+        document.getElementById('input-import-file').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleImportFile(file);
+          e.target.value = '';
+        });
+
+        // Clear all
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          if (records.length === 0) {
+            showToast('削除するデータがありません');
+            return;
+          }
+          openConfirmModal(
+            'すべてのデータを削除しますか？',
+            `現在保存されている ${records.length} 日分の記録がすべて消去されます。必要であれば先にCSV出力を行ってください。`,
+            'すべて削除',
+            () => {
+              records = [];
+              saveRecords();
+              render();
+              showToast('すべてのデータを削除しました');
+            }
+          );
+        });
+
+        render();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
