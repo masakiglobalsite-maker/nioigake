@@ -6,968 +6,1165 @@
   <title>にをいがけ記録帳</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg-paper: #f7f5f0;
+      --ink-primary: #1e293b;
+      --indigo-deep: #1e3a5f;
+      --indigo-mid: #2c5282;
+      --amber-accent: #b45309;
+    }
     body {
-      font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-      background-color: #F7F6F2;
-      color: #1F2937;
+      font-family: 'Noto Sans JP', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      -webkit-tap-highlight-color: transparent;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    .tab-active {
+      background-color: #1e3a5f;
+      color: #ffffff;
     }
-    /* Custom scrollbar for table */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .subtab-active {
+      background-color: #ffffff;
+      color: #1e3a5f;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
     }
-    ::-webkit-scrollbar-track {
-      background: #F1EFEA;
+    .lecture-large p,
+    .lecture-large li {
+      font-size: 1.08rem;
+      line-height: 1.95;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
     }
   </style>
 </head>
-<body class="min-h-screen antialiased pb-12">
-
+<body class="min-h-screen pb-14">
   <!-- Header -->
-  <header class="bg-[#1E3A5F] text-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4.5v-6h3v6H18a1 1 0 001-1V9.5" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">にをいがけ記録帳</h1>
-          <p id="header-today-label" class="text-xs text-slate-200 truncate"></p>
-        </div>
+  <header class="sticky top-0 z-30 bg-[#1e3a5f] text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide truncate">にをいがけ記録帳</h1>
+        <p id="todayHeaderDate" class="text-xs text-blue-100 mt-0.5"></p>
       </div>
-
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer" title="CSV形式で保存">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-          </svg>
-          <span>CSV出力</span>
+        <button id="exportCsvBtn" type="button"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-xs sm:text-sm font-medium transition">
+          <span>↓ CSV出力</span>
         </button>
-        <button id="btn-import-trigger" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer" title="CSVファイルを読み込み">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
-          </svg>
-          <span>読込</span>
+        <button id="importCsvBtn" type="button"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-xs sm:text-sm font-medium transition">
+          <span>↑ 読込</span>
         </button>
-        <input id="input-import-file" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
+        <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
-
-    <!-- 3 Slogans Banner (Top of App) -->
-    <section aria-label="三つの指針" class="bg-gradient-to-br from-[#FFFDF8] to-[#F7F3E8] rounded-2xl border border-amber-200/80 p-4 sm:p-5 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-5 rounded-full bg-amber-600 inline-block"></span>
-          <h2 class="text-sm sm:text-base font-bold text-[#1E3A5F] tracking-tight">三つの指針</h2>
-          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-200/70">3年千日の合言葉</span>
+  <main class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+    <!-- Top Section: Three Guidelines & 6th Head Minister's Message -->
+    <section class="bg-white rounded-2xl shadow-sm border border-amber-200/80 overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 px-4 py-2.5 border-b border-amber-200/70 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-lg bg-amber-100/90 p-0.5 text-xs sm:text-sm font-semibold">
+          <button id="topTabGuidelines" type="button" class="subtab-active px-3 py-1.5 rounded-md transition">
+            三つの指針
+          </button>
+          <button id="topTabSuccessor" type="button" class="px-3 py-1.5 rounded-md text-amber-900/80 hover:text-amber-950 transition">
+            第6代会長の思い
+          </button>
         </div>
-        <button id="btn-toggle-slogans" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200/90 text-xs font-semibold text-amber-900 transition cursor-pointer">
-          <span id="slogan-toggle-text">詳しい解説を見る</span>
-          <svg id="slogan-toggle-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+        <button id="openDetailModalBtn" type="button"
+          class="text-xs font-semibold text-[#1e3a5f] hover:underline px-2 py-1 rounded-md hover:bg-amber-100/60 transition">
+          詳しい解説を見る →
         </button>
       </div>
 
-      <ol class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-        <!-- Slogan 1 -->
-        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
-          <div class="flex items-start gap-2">
-            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">①</span>
-            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">元に立ち返ろう</p>
-          </div>
-          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
-            <li>30年前の会長就任時に掲げられた3つの指針の筆頭であり、今回の「3年千日」の合言葉として再び定められた。</li>
-            <li>今回は単なる振り返りではなく、「親様からお教えいただいた通りの信仰の元に一人ひとりが立ち返らせていただこう」という深い意味が込められている。</li>
-            <li>その具体的な実践として、配布された『信者の栞』を3年間毎日拝読して心に治めることが呼びかけられている。</li>
-          </ul>
-        </li>
-
-        <!-- Slogan 2 -->
-        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
-          <div class="flex items-start gap-2">
-            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">②</span>
-            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">ご守護をいただける心と身の行いを実践しよう</p>
-          </div>
-          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
-            <li>30年前の会長就任時に掲げられた2つ目の指針。</li>
-            <li>今回の講話でも「お道の教理は理屈ではなく、身に行うのがお道の教理」と述べられ、「自らの胸の掃除（ほこりを払うこと）」と「人助け」は2つにして1つとして実践することが強調されている。</li>
-          </ul>
-        </li>
-
-        <!-- Slogan 3 -->
-        <li class="bg-white/90 rounded-xl border border-amber-200/60 p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(30,58,95,0.04)]">
-          <div class="flex items-start gap-2">
-            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1E3A5F] text-amber-200 text-xs font-extrabold shrink-0 mt-0.5">③</span>
-            <p class="text-sm sm:text-[15px] font-bold text-[#1E3A5F] leading-snug">身近な人からにおいがけ・おぢばへお連れしよう</p>
-          </div>
-          <ul class="slogan-detail hidden mt-2.5 pt-2.5 border-t border-amber-100 space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
-            <li>30年前の会長就任時に掲げられた3つ目の指針。</li>
-            <li>今回の講話では、原点の『教えの理』に基づくおたすけによって道が広がった歴史が語られるとともに、翌年1年間は後継者ご夫婦が単独布教へ出発される予定が示されている。</li>
-          </ul>
-        </li>
-      </ol>
-
-      <!-- 3年千日 カウントダウン -->
-      <div class="mt-3.5 pt-3.5 border-t border-amber-200/70">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span class="text-xs font-bold text-[#1E3A5F] tracking-wide">3年千日 カウントダウン</span>
-            <div class="flex items-baseline gap-1">
-              <span class="text-xs font-semibold text-slate-600">あと</span>
-              <span id="countdown-remaining" class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">1,000</span>
-              <span class="text-xs sm:text-sm font-bold text-amber-800">日</span>
-            </div>
-            <span id="countdown-meta" class="text-xs text-slate-600 tabular-nums"></span>
-          </div>
-
-          <button id="btn-countdown-settings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-300/80 text-xs font-semibold text-amber-900 transition cursor-pointer">
-            <span>⚙ 目標日を設定</span>
-          </button>
-        </div>
-
-        <div class="mt-2.5">
-          <div class="w-full h-2 rounded-full bg-amber-100 overflow-hidden">
-            <div id="countdown-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#1E3A5F] to-amber-600 transition-all duration-300" style="width: 0%"></div>
-          </div>
-          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-            <span id="countdown-start-label"></span>
-            <span id="countdown-progress-text"></span>
-            <span id="countdown-target-label"></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3 Summary KPI Cards: This Week / This Month / All-Time -->
-    <section aria-label="訪問件数サマリー" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-      <!-- This Week -->
-      <div class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">今週の訪問</span>
-          <span id="kpi-week-range" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70"></span>
-        </div>
-        <div class="mt-2.5 flex items-baseline gap-1.5">
-          <span id="kpi-week-total" class="text-3xl sm:text-4xl font-extrabold text-[#1E3A5F] tabular-nums">0</span>
-          <span class="text-sm font-semibold text-slate-500">件</span>
-        </div>
-        <p id="kpi-week-sub" class="mt-1.5 text-xs text-slate-500">訪問日数: 0日</p>
+      <!-- Panel 1: Three Guidelines -->
+      <div id="panelGuidelines" class="p-4 space-y-2.5">
+        <p class="text-xs font-semibold text-amber-800 tracking-wide">3年千日の合言葉・三つの指針</p>
+        <ol class="space-y-2 text-sm sm:text-base font-medium text-slate-800">
+          <li class="flex items-start gap-2.5 bg-amber-50/60 rounded-xl px-3 py-2 border border-amber-100">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-bold flex items-center justify-center mt-0.5">①</span>
+            <span>元に立ち返ろう</span>
+          </li>
+          <li class="flex items-start gap-2.5 bg-amber-50/60 rounded-xl px-3 py-2 border border-amber-100">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-bold flex items-center justify-center mt-0.5">②</span>
+            <span>ご守護をいただける心と身の行いを実践しよう</span>
+          </li>
+          <li class="flex items-start gap-2.5 bg-amber-50/60 rounded-xl px-3 py-2 border border-amber-100">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-bold flex items-center justify-center mt-0.5">③</span>
+            <span>身近な人からにおいがけ・おぢばへお連れしよう</span>
+          </li>
+        </ol>
       </div>
 
-      <!-- This Month -->
-      <div class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">今月の訪問</span>
-          <span id="kpi-month-label" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200/70"></span>
-        </div>
-        <div class="mt-2.5 flex items-baseline gap-1.5">
-          <span id="kpi-month-total" class="text-3xl sm:text-4xl font-extrabold text-[#1E3A5F] tabular-nums">0</span>
-          <span class="text-sm font-semibold text-slate-500">件</span>
-        </div>
-        <p id="kpi-month-sub" class="mt-1.5 text-xs text-slate-500">訪問日数: 0日・平均 0.0件/日</p>
-      </div>
-
-      <!-- All-Time Total -->
-      <div class="bg-[#1E3A5F] text-white rounded-2xl border border-[#1E3A5F] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-200">今までの累計</span>
-          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/15 text-amber-200">全期間</span>
-        </div>
-        <div class="mt-2.5 flex items-baseline gap-1.5">
-          <span id="kpi-all-total" class="text-3xl sm:text-4xl font-extrabold text-white tabular-nums">0</span>
-          <span class="text-sm font-semibold text-slate-200">件</span>
-        </div>
-        <p id="kpi-all-sub" class="mt-1.5 text-xs text-slate-300">累計訪問日数: 0日</p>
-      </div>
-    </section>
-
-    <!-- Daily Entry & Correction Form -->
-    <section aria-label="訪問件数の入力と訂正" class="bg-white rounded-2xl border border-[#E7E5E0] p-4 sm:p-6 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2">
-          <span id="form-accent-bar" class="w-1.5 h-5 rounded-full bg-[#1E3A5F] inline-block"></span>
-          <h2 id="form-heading" class="text-base font-bold text-slate-800">今日の件数を記録する</h2>
-        </div>
-
-        <!-- Mode Switcher: Add vs Correct -->
-        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold" role="group" aria-label="入力モード切替">
-          <button id="mode-btn-add" type="button" class="px-3 py-1.5 rounded-lg bg-[#1E3A5F] text-white shadow-sm transition cursor-pointer">
-            ＋ 件数を記録
-          </button>
-          <button id="mode-btn-correct" type="button" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
-            ✎ 件数を訂正
-          </button>
-        </div>
-      </div>
-
-      <!-- Correction Mode Banner & Quick Date Picker -->
-      <div id="correction-bar" class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200/80 hidden">
+      <!-- Panel 2: 6th Head Minister's Message Summary -->
+      <div id="panelSuccessor" class="hidden p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs font-semibold text-amber-900">訂正したい日付を選ぶと現在の件数が読み込まれます。正しい件数に書き換えて保存してください。</p>
-          <select id="select-recorded-date" aria-label="記録済みの日付から選ぶ" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 cursor-pointer">
-            <option value="">記録済みの日付から選ぶ…</option>
-          </select>
+          <p class="text-xs font-semibold text-[#1e3a5f]">第6代会長就任奉告祭に向けた若先生の思い（2026年12月 神殿講話）</p>
+          <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">2029年12月2日・目標1,000名</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+            <p class="font-bold text-[#1e3a5f] text-xs mb-1">1. 心が先、形が後</p>
+            <p class="text-slate-700 text-xs leading-relaxed">「しなければならない」から、自発的で積極的な「させていただきたい」真心へ。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+            <p class="font-bold text-[#1e3a5f] text-xs mb-1">2. 『信者のしおり』毎日拝読</p>
+            <p class="text-slate-700 text-xs leading-relaxed">①親神様のご守護 ②かしもの・かりもの ③八つのほこり ④誠真実を心に収める。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+            <p class="font-bold text-[#1e3a5f] text-xs mb-1">3. 実践の鍵「懺悔話」</p>
+            <p class="text-slate-700 text-xs leading-relaxed">正解を押し付けず自分に矢印を向け、我が身の懺悔を語ることで互いに心を入れる。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+            <p class="font-bold text-[#1e3a5f] text-xs mb-1">4. 感謝と1,000名参拝</p>
+            <p class="text-slate-700 text-xs leading-relaxed">教えの理を心に収め、真心を携えて部内一丸となり新たな門出を迎える。</p>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button id="jumpToLectureTabBtn" type="button"
+            class="text-xs font-semibold text-white bg-[#1e3a5f] hover:bg-[#2c5282] px-3 py-1.5 rounded-lg transition">
+            講話の全文をじっくり読む →
+          </button>
         </div>
       </div>
 
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <span id="existing-date-hint" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full hidden"></span>
+      <!-- Daily Quote Strip (若先生の言葉・今日のひとこと) -->
+      <div class="bg-[#1e3a5f]/[0.04] border-t border-amber-200/60 px-4 py-3 flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1e3a5f] text-white">今日のひとこと</span>
+            <span id="quoteCategory" class="text-[11px] font-medium text-slate-500"></span>
+          </div>
+          <p id="dailyQuoteText" class="text-sm text-slate-800 font-medium leading-relaxed"></p>
+        </div>
+        <button id="nextQuoteBtn" type="button" title="別の言葉を見る"
+          class="shrink-0 mt-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition">
+          ↻ 次へ
+        </button>
+      </div>
+    </section>
+
+    <!-- 3-Year 1,000-Day Countdown -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div>
+          <h2 class="text-sm font-bold text-[#1e3a5f]">3年千日 カウントダウン</h2>
+          <p id="countdownTargetLabel" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="openCountdownSettingsBtn" type="button"
+          class="text-xs font-semibold text-slate-600 hover:text-[#1e3a5f] bg-slate-100 hover:bg-slate-200/70 px-2.5 py-1.5 rounded-lg transition">
+          ⚙ 目標日を設定
+        </button>
       </div>
 
-      <form id="visit-form" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-          <!-- Date -->
-          <div class="sm:col-span-4">
-            <label for="input-date" class="block text-xs font-semibold text-slate-600 mb-1.5">日付</label>
-            <input id="input-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] focus:bg-white transition" />
-          </div>
+      <div class="flex items-end justify-between gap-3 mb-2">
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-xs font-medium text-slate-500">奉告祭まで</span>
+          <span id="countdownRemaining" class="text-3xl sm:text-4xl font-bold text-[#1e3a5f] tabular-nums">---</span>
+          <span class="text-sm font-bold text-slate-700">日</span>
+        </div>
+        <div class="text-right text-xs text-slate-600">
+          <div>経過：<span id="countdownElapsed" class="font-bold text-slate-800">0</span>日目</div>
+          <div>達成率：<span id="countdownPercent" class="font-bold text-amber-700">0.0%</span></div>
+        </div>
+      </div>
 
-          <!-- Count with quick buttons -->
-          <div class="sm:col-span-4">
-            <label id="label-input-count" for="input-count" class="block text-xs font-semibold text-slate-600 mb-1.5">訪問件数</label>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-minus-1" type="button" class="w-10 h-10 shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer" aria-label="1件減らす">−</button>
-              <div class="relative flex-1">
-                <input id="input-count" type="number" min="0" max="9999" step="1" value="1" required class="w-full px-3 py-2.5 pr-8 rounded-xl border border-slate-300 bg-slate-50/50 text-slate-900 text-base font-bold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] focus:bg-white transition" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">件</span>
-              </div>
-              <button id="btn-plus-1" type="button" class="w-10 h-10 shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer" aria-label="1件増やす">＋</button>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="countdownBar" class="h-full bg-gradient-to-r from-[#1e3a5f] to-amber-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
+        <span id="countdownStartText">開始：2026年9月26日</span>
+        <span>目標参拝者数：1,000名</span>
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3 sm:p-4 text-center">
+        <p class="text-xs font-medium text-slate-500">今週の訪問</p>
+        <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#1e3a5f] tabular-nums">
+          <span id="weekTotal">0</span><span class="text-xs sm:text-sm font-semibold ml-0.5 text-slate-600">件</span>
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3 sm:p-4 text-center">
+        <p class="text-xs font-medium text-slate-500">今月の訪問</p>
+        <p class="mt-1 text-2xl sm:text-3xl font-bold text-[#1e3a5f] tabular-nums">
+          <span id="monthTotal">0</span><span class="text-xs sm:text-sm font-semibold ml-0.5 text-slate-600">件</span>
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3 sm:p-4 text-center">
+        <p class="text-xs font-medium text-slate-500">今までの累計</p>
+        <p class="mt-1 text-2xl sm:text-3xl font-bold text-amber-700 tabular-nums">
+          <span id="allTotal">0</span><span class="text-xs sm:text-sm font-semibold ml-0.5 text-slate-600">件</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Entry / Edit Form -->
+    <section id="entryCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-4 sm:p-5 transition-colors">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="formHeading" class="text-base font-bold text-slate-800">本日のにをいがけを記録</h2>
+        <button id="toggleEditModeBtn" type="button"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">
+          ✎ 件数を訂正
+        </button>
+      </div>
+
+      <!-- Recorded date quick picker (visible in edit mode) -->
+      <div id="editDatePickerWrap" class="hidden mb-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+        <label for="recordedDateSelect" class="block text-xs font-bold text-amber-900 mb-1">記録済みの日付から選ぶ</label>
+        <select id="recordedDateSelect"
+          class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <option value="">-- 日付を選択 --</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div>
+          <label for="visitDate" class="block text-xs font-semibold text-slate-600 mb-1">日付</label>
+          <input id="visitDate" type="date"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+        </div>
+
+        <div>
+          <label for="visitCount" class="block text-xs font-semibold text-slate-600 mb-1">件数</label>
+          <div class="flex items-center gap-2">
+            <button id="countMinusBtn" type="button" aria-label="件数を1減らす"
+              class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-lg font-bold text-slate-700 transition">−</button>
+            <input id="visitCount" type="number" min="0" max="999" value="1" inputmode="numeric"
+              class="flex-1 min-w-0 text-center rounded-xl border border-slate-300 py-2.5 text-lg font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+            <button id="countPlusBtn" type="button" aria-label="件数を1増やす"
+              class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-lg font-bold text-slate-700 transition">＋</button>
+          </div>
+          <div class="flex items-center gap-1.5 mt-2">
+            <button type="button" data-quick-add="1" class="quick-count-btn flex-1 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">+1</button>
+            <button type="button" data-quick-add="2" class="quick-count-btn flex-1 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">+2</button>
+            <button type="button" data-quick-add="3" class="quick-count-btn flex-1 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">+3</button>
+            <button type="button" data-quick-add="5" class="quick-count-btn flex-1 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">+5</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Practice Checks from the Lecture -->
+      <div class="mb-3">
+        <p class="text-xs font-semibold text-slate-600 mb-1.5">本日の実践チェック（任意）</p>
+        <div class="flex flex-wrap gap-2">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/60 cursor-pointer text-xs sm:text-sm font-medium text-slate-700 select-none">
+            <input id="checkShiori" type="checkbox" class="w-4 h-4 rounded accent-[#1e3a5f]" />
+            <span>📖 『信者のしおり』拝読</span>
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/60 cursor-pointer text-xs sm:text-sm font-medium text-slate-700 select-none">
+            <input id="checkZange" type="checkbox" class="w-4 h-4 rounded accent-[#1e3a5f]" />
+            <span>🙏 懺悔話・心の点検</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Memo -->
+      <div class="mb-3">
+        <div class="flex items-center justify-between mb-1">
+          <label for="visitMemo" class="text-xs font-semibold text-slate-600">出会った方・お話メモ</label>
+          <span id="memoCharCount" class="text-[11px] text-slate-400">0 / 2000</span>
+        </div>
+        <textarea id="visitMemo" rows="3" maxlength="2000"
+          placeholder="出会った方のお名前、お話ししたこと、気づきや懺悔の振り返りなどを自由にメモできます（同日に追記されます）"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]"></textarea>
+      </div>
+
+      <!-- Add-mode option + Submit -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label id="addModeCheckboxWrap" class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
+          <input id="sameDayAdd" type="checkbox" checked class="w-4 h-4 rounded accent-[#1e3a5f]" />
+          <span>同日は加算（午前・午後など分けて入力OK）</span>
+        </label>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="cancelEditBtn" type="button" class="hidden px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            キャンセル
+          </button>
+          <button id="saveRecordBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-[#1e3a5f] hover:bg-[#2c5282] active:bg-[#172e4d] text-white text-sm font-bold shadow-sm transition">
+            記録する
+          </button>
+        </div>
+      </div>
+      <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <p class="text-xs text-slate-500">お話を聞いてくださったお宅の場所を残す</p>
+        <button id="jumpToPlacesBtn" type="button"
+          class="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#1e3a5f] bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+          📷 写真・地図で登録 →
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation Tabs -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="grid grid-cols-5 border-b border-slate-200 bg-slate-50 text-[11px] sm:text-sm font-bold">
+        <button id="tabList" type="button" data-main-tab="list" class="tab-active py-3 px-1 text-center transition">訪問一覧</button>
+        <button id="tabPlaces" type="button" data-main-tab="places" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">お宅マップ</button>
+        <button id="tabMonthly" type="button" data-main-tab="monthly" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">月別集計</button>
+        <button id="tabChart" type="button" data-main-tab="chart" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">グラフ推移</button>
+        <button id="tabLecture" type="button" data-main-tab="lecture" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">若先生の思い</button>
+      </div>
+
+      <!-- Tab Panel: Visit List -->
+      <div id="viewList" class="p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="listCountInfo" class="text-xs font-semibold text-slate-500">記録：0日分</p>
+          <input id="searchMemoInput" type="search" placeholder="メモ・お名前で検索..."
+            class="w-full sm:w-64 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+        </div>
+        <div id="visitListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Tab Panel: Places (写真・Googleマップで場所特定) -->
+      <div id="viewPlaces" class="hidden p-4 space-y-4">
+        <div class="rounded-2xl border border-blue-200/80 bg-blue-50/40 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-[#1e3a5f]">📷 お話しできたお宅を写真・地図で登録</h3>
+              <p class="text-xs text-slate-600 mt-0.5">写真を選ぶと撮影場所（GPS）を自動で読み取り、Googleマップのピンを作成します。</p>
             </div>
           </div>
 
-          <!-- Submit -->
-          <div class="sm:col-span-4">
-            <button id="btn-submit-visit" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
-              <span id="btn-submit-label">記録する</span>
+          <div class="flex flex-wrap gap-2">
+            <label for="placePhotoInput"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#2c5282] text-white text-xs sm:text-sm font-bold cursor-pointer shadow-sm transition">
+              <span>📷 写真を選ぶ / 撮影</span>
+            </label>
+            <input id="placePhotoInput" type="file" accept="image/*" class="hidden" />
+            <button id="getCurrentLocationBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold transition">
+              <span>📍 現在地を取得</span>
+            </button>
+          </div>
+
+          <!-- Photo preview & GPS status -->
+          <div id="placePhotoPreviewWrap" class="hidden flex items-start gap-3 bg-white rounded-xl p-3 border border-slate-200">
+            <img id="placePhotoPreview" alt="お宅の写真プレビュー" class="w-20 h-20 object-cover rounded-lg border border-slate-200 shrink-0 hidden" />
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <p id="placeGpsStatus" class="text-xs font-semibold text-slate-700"></p>
+              <div id="placePreviewMapLinkWrap" class="hidden">
+                <a id="placePreviewMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+                  🗺 Googleマップで撮影場所を確認する ↗
+                </a>
+              </div>
+              <button id="clearPlacePhotoBtn" type="button" class="text-[11px] text-slate-500 hover:text-red-600 underline">写真をクリア</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="placeDate" class="block text-xs font-semibold text-slate-600 mb-1">訪問日</label>
+              <input id="placeDate" type="date"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800" />
+            </div>
+            <div>
+              <label for="placeLabel" class="block text-xs font-semibold text-slate-600 mb-1">お名前・目印（例：〇〇様宅、赤いポストの家）</label>
+              <input id="placeLabel" type="text" maxlength="100" placeholder="お名前や建物の目印を入力"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="placeLat" class="block text-[11px] font-semibold text-slate-500 mb-1">緯度（自動入力）</label>
+              <input id="placeLat" type="text" inputmode="decimal" placeholder="例: 35.18145"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 tabular-nums" />
+            </div>
+            <div>
+              <label for="placeLng" class="block text-[11px] font-semibold text-slate-500 mb-1">経度（自動入力）</label>
+              <input id="placeLng" type="text" inputmode="decimal" placeholder="例: 136.90640"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 tabular-nums" />
+            </div>
+          </div>
+
+          <div>
+            <label for="placeMemo" class="block text-xs font-semibold text-slate-600 mb-1">お話メモ・次回への申し送り</label>
+            <textarea id="placeMemo" rows="2" maxlength="1000" placeholder="お話しした内容、パンフレットお渡し、次回伺う時間帯など"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="savePlaceBtn" type="button"
+              class="px-4 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#2c5282] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              このお宅を登録する
             </button>
           </div>
         </div>
 
-        <!-- Quick add chips + Duplicate mode -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div class="flex items-center gap-1.5" role="group" aria-label="件数クイック加算">
-            <span class="text-xs text-slate-400 mr-1">クイック加算:</span>
-            <button type="button" data-quick="3" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+3</button>
-            <button type="button" data-quick="5" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+5</button>
-            <button type="button" data-quick="10" class="quick-count-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+10</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="placesCountInfo" class="text-xs font-semibold text-slate-500">登録済みのお宅：0件</p>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input id="searchPlacesInput" type="search" placeholder="お名前・目印・メモで検索..."
+              class="flex-1 sm:w-56 rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+            <button id="exportPlacesCsvBtn" type="button"
+              class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+              ↓ お宅CSV
+            </button>
           </div>
-          <label id="wrap-mode-add" class="inline-flex items-center gap-1.5 text-xs text-slate-600 select-none cursor-pointer bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-            <input id="input-mode-add" type="checkbox" checked class="rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F]" />
-            <span>同日は加算</span>
-          </label>
         </div>
 
-        <!-- Dedicated Conversation Notes Textarea -->
-        <div class="pt-1">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <label for="input-memo" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-7 6l-3 2V5a2 2 0 012-2h14a2 2 0 012 2v11a2 2 0 01-2 2H6z" />
-              </svg>
-              出会った方・お話メモ（任意）
-            </label>
-            <span id="memo-char-count" class="text-[11px] text-slate-400 tabular-nums">0 / 2000文字</span>
-          </div>
-          <textarea id="input-memo" rows="3" maxlength="2000" placeholder="例：〇〇様と玄関先でお話しできた。ご家族の体調のお話や、また伺う約束など（改行して複数名分も記録できます）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-800 leading-relaxed placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/25 focus:border-[#1E3A5F] focus:bg-white transition resize-y"></textarea>
-        </div>
-      </form>
-    </section>
-
-    <!-- Tabs: List / Chart / Monthly Summary -->
-    <section class="bg-white rounded-2xl border border-[#E7E5E0] shadow-sm overflow-hidden">
-      <div class="border-b border-[#E7E5E0] px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-1" role="tablist">
-          <button id="tab-list" type="button" role="tab" aria-selected="true" class="tab-btn px-3.5 py-2.5 text-sm font-bold border-b-2 border-[#1E3A5F] text-[#1E3A5F] transition cursor-pointer">訪問一覧</button>
-          <button id="tab-monthly" type="button" role="tab" aria-selected="false" class="tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer">月別集計</button>
-          <button id="tab-chart" type="button" role="tab" aria-selected="false" class="tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer">グラフ推移</button>
-        </div>
-
-        <!-- Filter & Memo Search controls for List view -->
-        <div id="list-filters" class="flex flex-wrap items-center gap-2 pb-2.5 sm:pb-0">
-          <input id="filter-search" type="search" placeholder="メモ・お名前で検索…" aria-label="メモやお名前で検索" class="w-40 sm:w-48 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F]" />
-          <select id="filter-period" aria-label="表示期間の絞り込み" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 cursor-pointer">
-            <option value="all">すべて表示</option>
-            <option value="week">今週のみ</option>
-            <option value="month">今月のみ</option>
-          </select>
-          <span id="filter-subtotal" class="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap"></span>
-        </div>
+        <div id="placesListContainer" class="space-y-3"></div>
       </div>
 
-      <!-- Panel 1: Visit List -->
-      <div id="panel-list" class="p-4 sm:p-6">
-        <div id="empty-state" class="py-10 text-center hidden">
-          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          </div>
-          <p class="text-sm font-semibold text-slate-700">まだ記録がありません</p>
-          <p class="text-xs text-slate-500 mt-1">上のフォームから今日の訪問件数を入力すると、ここに一覧と累計が表示されます。</p>
+      <!-- Tab Panel: Monthly Summary -->
+      <div id="viewMonthly" class="hidden p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">月別の歩み</h3>
+          <span id="practiceSummaryBadge" class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full"></span>
         </div>
-
-        <div id="table-wrapper" class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <th class="py-2.5 pr-3 whitespace-nowrap">日付</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">件数</th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">その時点の累計</th>
-                <th class="py-2.5 px-3">出会った方・お話メモ</th>
-                <th class="py-2.5 pl-3 text-right whitespace-nowrap">操作</th>
-              </tr>
-            </thead>
-            <tbody id="records-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-          </table>
-        </div>
+        <div id="monthlyTableContainer" class="overflow-x-auto"></div>
       </div>
 
-      <!-- Panel 2: Monthly Summary -->
-      <div id="panel-monthly" class="p-4 sm:p-6 hidden">
-        <div id="monthly-empty" class="py-10 text-center text-sm text-slate-500 hidden">
-          記録が追加されると、月ごとの合計件数と訪問日数がここにまとまります。
-        </div>
-        <div id="monthly-table-wrapper" class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <th class="py-2.5 pr-3">年月</th>
-                <th class="py-2.5 px-3 text-right">合計件数</th>
-                <th class="py-2.5 px-3 text-right">訪問日数</th>
-                <th class="py-2.5 pl-3 text-right">1日平均</th>
-              </tr>
-            </thead>
-            <tbody id="monthly-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Panel 3: Chart -->
-      <div id="panel-chart" class="p-4 sm:p-6 hidden">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <p class="text-xs text-slate-500">訪問件数の推移をグラフで確認できます</p>
+      <!-- Tab Panel: Chart -->
+      <div id="viewChart" class="hidden p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">件数の推移</h3>
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
-            <button id="chart-mode-daily" type="button" class="px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer">直近14日</button>
-            <button id="chart-mode-monthly" type="button" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">月別</button>
+            <button id="chartModeDaily" type="button" class="subtab-active px-2.5 py-1 rounded-md">直近14日</button>
+            <button id="chartModeMonthly" type="button" class="px-2.5 py-1 rounded-md text-slate-600">月別</button>
           </div>
         </div>
         <div class="relative h-64 w-full">
-          <canvas id="visits-chart"></canvas>
+          <canvas id="visitChartCanvas"></canvas>
         </div>
       </div>
-    </section>
 
-    <!-- Footer note & Clear Data -->
-    <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
-      <p>※ 入力した記録はこのブラウザ内に自動保存されます。定期的な「CSV出力」でのバックアップをおすすめします。</p>
-      <button id="btn-clear-all" type="button" class="text-slate-400 hover:text-rose-600 underline transition cursor-pointer">全データを削除</button>
-    </footer>
-  </main>
-
-  <!-- Edit Modal -->
-  <div id="edit-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="edit-modal-title" class="text-base font-bold text-slate-800">件数を訂正・修正</h3>
-        <button id="edit-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
-      </div>
-      <form id="edit-form" class="space-y-3.5">
-        <input id="edit-original-date" type="hidden" />
-        <div>
-          <label for="edit-date" class="block text-xs font-semibold text-slate-600 mb-1">日付</label>
-          <input id="edit-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
-        </div>
-        <div>
-          <label for="edit-count" class="block text-xs font-semibold text-slate-600 mb-1">訂正後の訪問件数</label>
-          <input id="edit-count" type="number" min="0" max="9999" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
-        </div>
-        <div>
-          <label for="edit-memo" class="block text-xs font-semibold text-slate-600 mb-1">出会った方・お話メモ</label>
-          <textarea id="edit-memo" rows="4" maxlength="2000" placeholder="出会った方のお名前やお話しした内容など" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F] resize-y"></textarea>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">保存する</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Memo Detail Modal -->
-  <div id="memo-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="memo-modal-title">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h3 id="memo-modal-title" class="text-base font-bold text-slate-800">出会った方・お話メモ</h3>
-          <p id="memo-modal-meta" class="text-xs text-slate-500 mt-0.5"></p>
-        </div>
-        <button id="memo-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
-      </div>
-      <div id="memo-modal-body" class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E7E5E0] text-sm text-slate-800 leading-relaxed whitespace-pre-wrap max-h-80 overflow-y-auto"></div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="memo-modal-edit" type="button" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-sm font-bold cursor-pointer">✎ 編集する</button>
-        <button id="memo-modal-ok" type="button" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Countdown Settings Modal -->
-  <div id="countdown-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="countdown-modal-title">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="countdown-modal-title" class="text-base font-bold text-slate-800">3年千日 カウントダウン設定</h3>
-        <button id="countdown-modal-close" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="閉じる">✕</button>
-      </div>
-      <p class="text-xs text-slate-500 leading-relaxed">開始日を入れると自動で1,000日後を目標日に計算します。目標日（最終日）を直接指定することもできます。</p>
-      <form id="countdown-form" class="space-y-3.5">
-        <div>
-          <label for="cd-start-date" class="block text-xs font-semibold text-slate-600 mb-1">開始日</label>
-          <div class="flex items-center gap-2">
-            <input id="cd-start-date" type="date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
-            <button id="btn-calc-1000" type="button" class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-900 whitespace-nowrap cursor-pointer">+1,000日計算</button>
+      <!-- Tab Panel: Full Lecture (若先生の思い) -->
+      <div id="viewLecture" class="hidden p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <p class="text-xs font-bold text-amber-700">名古屋大教会 2026年12月 神殿講話</p>
+            <h3 class="text-base sm:text-lg font-bold text-[#1e3a5f]">第6代会長就任奉告祭に向けた思い（全文）</h3>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 text-xs font-semibold">
+            <button id="fontNormalBtn" type="button" class="subtab-active px-2.5 py-1 rounded-md">標準</button>
+            <button id="fontLargeBtn" type="button" class="px-2.5 py-1 rounded-md text-slate-600">大きめ</button>
           </div>
         </div>
-        <div>
-          <label for="cd-target-date" class="block text-xs font-semibold text-slate-600 mb-1">目標日（千日目のゴール日）</label>
-          <input id="cd-target-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/30 focus:border-[#1E3A5F]" />
+
+        <!-- Quick Jump Links -->
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <a href="#lec-sec-1" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">1. ご挨拶・奉告祭</a>
+          <a href="#lec-sec-2" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">2. 元に立ち返ろう</a>
+          <a href="#lec-sec-3" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">3. 信者のしおり4つの柱</a>
+          <a href="#lec-sec-4" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">4. 懺悔話の大切さ</a>
+          <a href="#lec-sec-5" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">5. 目標1,000名と感謝</a>
         </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button id="countdown-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-bold cursor-pointer">設定を保存</button>
+
+        <article id="lectureBody" class="space-y-6 text-sm text-slate-800 leading-relaxed">
+          <section id="lec-sec-1" class="space-y-2.5">
+            <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">1. ご挨拶と6代会長就任奉告祭のご案内</h4>
+            <p>ただいまおつとめ・月次祭を大教会長様芯に喜び心で務めさせていただきました。これよりしばらくお時間を頂戴いたしまして、神殿講話をさせていただきます。どうぞお付き合いのほどよろしくお願いいたします。</p>
+            <p>既に皆様お聞きのことかと存じますが、今から3年後、<strong>立教192年（2029年）12月2日</strong>、現教会長である父より私が代を受け継ぎまして、名古屋大教会6代会長としての就任奉告祭を務めさせていただく運びとなりました。当日は真柱様、真柱奥様、大亮様、恵様にご臨席をお願い申し上げて、名古屋大教会の新たな門出を迎えさせていただきます。</p>
+            <p>通常、3年後の予定が既に埋まっているという人はなかなかいないと思いますが、念のため申し上げております。どうぞ皆様、今から最優先で2029年12月2日を確保していただきますようお願いいたします。「3年後、生きているかどうかわからない」という方もおられるかもしれませんが、ぜひこれを一つの励みとしていただければ幸いです。</p>
+          </section>
+
+          <section id="lec-sec-2" class="space-y-2.5">
+            <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">2. 今後3年間のあり方：「元に立ち返ろう」</h4>
+            <p>こうしたことから、本日はこの3年間を私たちがどのように歩むのか、その具体的な中身と目標についてお聞きいただきたいと思います。まずは3年後、私たちがどうなっていたいか、どうありたいかという「あり方」についてです。</p>
+            <p>大教会長様は10月の大祭において、「教えの理、つまり教えの元に立ち返るんだ」とお教えくださいました。立教以来、190年余りの歳月が経過した現代の私たちは、時折、信仰に対してどこか形骸化した感覚を抱いてしまうことがあるかと思います。</p>
+            <p>例えば、おつとめです。おつとめは何より大切なものだと教えられるわけですが、一体なぜ大切なのかを心から理解しながら務められていると言えるでしょうか。また、ひのきしんも同じです。「今日も結構な体をお借りして生かされてありがたいな」と思いながら草抜きをすることは、あまりないと思うんです。それよりも「おつとめの時間だからおつとめを務める」「庭掃除が必要だからひのきしんをさせてもらう」というように、形から入ってしまうパターンが非常に多いのではないでしょうか。</p>
+            <p>特に信仰家庭であれば、親は子供に対して「おつとめを務めなさいよ」「ひのきしんをさせてもらいなさいよ」、そして後継者には「教会を継いでくれよ」と、形を継承しようとします。形を優先することは決して悪いことではありませんが、<strong>おやさまの教えはいつも「心が先で、形が後」</strong>なんです。</p>
+            <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-2 text-slate-700">
+              <p class="font-bold text-amber-900 text-xs">『逸話篇』「真心のお供え」より</p>
+              <p>中山家が貧に落ちきっておられた頃、ある年の暮れに一人の信者が立派な重箱にきれいな餅を入れて、「これを親様にお上げしてください」と言って持ってきた。こかん様は早速それを親様のお目にかけた。すると、親様はいつになく「ああ、そうかよ」と仰せられただけで、一向にご満足の様子はなかった。</p>
+              <p>それから2、3日して、また一人の信者がやってきた。そして粗末な風呂敷包みを出して、「これを親様にお上げしていただきとうございます」と言って差し出した。中には竹の皮にほんの少しばかりのあんこ餅が入っていた。例によってこかん様が親様のお目にかけると、親様は「すぐに親神様にお供えしておくれ」と、非常にご満足の体であらせられた。</p>
+              <p>これは後になってわかったことであるが、先の人は相当な家の人で、正月の餅をついて余ったので、とにかくお屋敷にお上げしようと言って持参したのであった。後の人は貧しい家の人であったが、やっとのことで正月のお餅をつくことができたので、これも親神様のおかげなり、何はおいてもお初をというので、そのつきたてのところを取って持ってきたのである。親様には、二人の人の心がそれぞれちゃんとお分かりになっていたのである。</p>
+              <p>親様はその品物よりも、その人の心をお喜びくださるのが常である。高慢心で持ってきたようなものは、たとえお召し上がりになっても、「いらんのに無理に食べた時のように、ちょっとも味が無い」と仰せられた。</p>
+            </div>
+            <p>この逸話からは、信仰は「何をするか」という形の問題よりも、「どういう心で行うか」という中身が大事なんだと気づかされます。教えの理を心に収めれば、おつとめやひのきしんも<strong>「しなければならない」ではなく、「させていただきたい」</strong>という心に変わっていくのです。「どうでもさせていただきたい」という自発的で積極的な心の状態こそが真心であり、親様はその真心を待ち望んでおられます。</p>
+            <p>その思いから、この度「元に立ち返ろう」という合言葉が掲げられました。ここでいう「元」とは教えの元、もっと言えば「あるべき信仰者の姿」のことを言います。親様がご在世当時、お屋敷で説かれていた教え、その教えに得心して心を入れ替えた先人たち。現代の私たちもその原点に立ち返って、同じ世界観で信仰の喜びに浴したいと思うんです。</p>
+          </section>
+
+          <section id="lec-sec-3" class="space-y-3">
+            <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">3. 『信者のしおり』の毎日拝読と4つの柱</h4>
+            <p>これから3年間、みんなで『信者のしおり』の毎日拝読をさせていただきます。教会も、布教所も、講社も、ようぼく家庭もみんなです。目次には『みかぐらうた』から始まり、①親神様のご守護、②かしもの・かりもの、③八つのほこり、④誠真実という4つの構成で記されています。</p>
+
+            <div class="space-y-3">
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
+                <h5 class="font-bold text-[#1e3a5f]">① 親神様のご守護</h5>
+                <p>「くにとこたちのみこと」は天では月様、身の内では目・潤い、世界では水のご守護。「をもたりのみこと」は天では日様、身の内ではぬくみ、世界では火のご守護というように、十全のお働きについて一つひとつ神名を付けて具体的に教えてくださっています。それらが一つとなったものが「親神天理王命様」です。物事は具体的に教えてもらわないとわからないからこそ、私たちの体内とこの世界がどのように守護され成り立っているかを初めて理解することができます。</p>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
+                <h5 class="font-bold text-[#1e3a5f]">② かしもの・かりもの</h5>
+                <p>親神様のご守護がわかれば、「自分は日々生かされている存在なんだ」という感覚が身につきます。自己責任という重圧に押しつぶされそうな現代社会だからこそ、少し立ち止まって体に意識を向けてみてください。起きていても寝ていても、生命活動は休みなく無意識のうちに行われています。人は自分の力で生きているわけではありません。</p>
+                <blockquote class="border-l-2 border-amber-400 pl-3 text-slate-700 space-y-1 text-xs sm:text-sm">
+                  <p>世界中一れつはみな兄弟や 他人というはさらになきぞや</p>
+                  <p>この元を知りたるものはないゆえに それが月日の残念ばかり</p>
+                  <p>高山に暮らしているも谷底に 暮らしているも同じ魂</p>
+                  <p>それよりもだんだん使う道具はな 月日よりのかしものなるぞ</p>
+                  <p>それ知らずみな人間の心では 何か高下があると思うて</p>
+                  <p>月日にはこの真実を世界中へ どうぞしかと承知させたい</p>
+                  <p>これさえも確かに承知したならば 欲の根は切れてしまう</p>
+                </blockquote>
+                <p>親神様は「元の神」としてお始めになったばかりでなく、「実の神」として今も片時も離れず守護をくださっています。まさに「親神様の懐住まい」をさせていただいている。体は神様からの借り物、この世のすべては神様からの与え物。その中で、<strong>唯一自分のものとして許されているのが「心」</strong>です。</p>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
+                <h5 class="font-bold text-[#1e3a5f]">③ 八つのほこり</h5>
+                <p>何を思い、何を感じても自由ですが、いいことも悪いことも、すべての物事はその心通りに現れます。だから日々、心を見つめ直す物差しとして「八つのほこり」が記されています。</p>
+                <p>思い通りにならない相手を前にすると、「腹立ち」や「惜しい」のほこりが出てしまい、つい外に矢印を向けて他責にしてしまいがちです。しかし、どこまで行っても心通りにご守護くださるのが天の理。「八つのほこり」の教えのおかげで、相手ではなく<strong>自分自身に矢印を向けて反省する</strong>ことができるようになります。</p>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/70 space-y-2">
+                <h5 class="font-bold text-[#1e3a5f]">④ 誠真実</h5>
+                <p>神様は「八つのほこりを反省して終わり」ではなく、最後に「誠真実」を示されています。『おさしづ』には「人を助ける心は真の誠一つの理」、『おふでさき』には「情けない どのように思案したとても 人を助ける心ないので」とあります。問われているのは「助けることができたかどうか」という形ではなく、<strong>「そもそも助ける心があるかどうか」</strong>という中身の問題です。</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="lec-sec-4" class="space-y-2.5">
+            <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">4. 実践の鍵：「懺悔（ざんげ）話」の大切さ</h4>
+            <p>おたすけの現場でも、こちらが自分の思いを伝えよう、正解を提示しようとしすぎると、かえって相手の反発を招いてしまいます。『信者のしおり』にも「八つのほこりは我が心につけんばかりでなく、人にもこのほこりをつけさせんようにせにゃなりません」とあります。</p>
+            <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3.5 text-slate-700">
+              <p class="font-bold text-[#1e3a5f] text-xs mb-1">梅谷四郎兵衛先生が親様からお聞きしたお言葉</p>
+              <p>「身の内（かしもの・かりもの）と八つのほこりとをお話し、そして懺悔の道は我が身の話をするようにしたら、ちょっとも障りはありません。自分の懺悔の話をしたら、『ああ、いやいや、私もいろいろ間違えたことがあります』と、向こうから懺悔してくる」</p>
+            </div>
+            <p>まとめると、①この世界はすべて親神様のご守護で成り立ち生かされていること、②体は借り物・心以外に自分のものはないこと、③八つのほこりで自らの心を見つめ直すこと、④反省で自己完結せず人を助ける心を持ち続けること——この4点を『信者のしおり』の毎日拝読で心に収め、その上で<strong>自身の懺悔話ができる自分になって</strong>、3年後の奉告祭に真心を携えてお集まりいただきたいと願っています。</p>
+          </section>
+
+          <section id="lec-sec-5" class="space-y-2.5">
+            <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">5. 目標参拝者数「1,000名」と感謝の思い</h4>
+            <p>奉告祭当日の目標参拝者数を<strong>1,000名</strong>と掲げさせていただきました。長年の事情の道中を歩む中でも、家族、大教会在勤の皆さん、部内教会の皆さん、たくさんの信者さん方に温かく育てていただき、24歳で後継者に認定いただきました。教会本部での約5年間の青年づとめでも、真柱様、奥様、大亮様、恵様の変わらぬ親の温かさに包まれて、この度3年後に奉告祭を迎えられることになりました。</p>
+            <p>これは決して当たり前のことではありません。だからこそ、親の理を受けて務められるこの奉告祭、大教会部内一丸となって向かっていきたいのです。久しく大教会にお参拝できていない方、まだ一度もお参拝をしたことがない方など、あの人もこの人もお誘いいただき、ただ当日のお誘いだけでなく、教えの理を少しでも心に収めて、それぞれの真心を携えてお集まりいただきたいと願っております。その取り組みは、きっとそれぞれの教会のこれからにとっての自力、未来への礎となるものと信じます。</p>
+          </section>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Detailed Guidelines / Successor Summary -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base">三つの指針と3年千日の歩み（詳しい解説）</h3>
+        <button id="closeDetailModalBtn" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-[#1e3a5f]">① 元に立ち返ろう</h4>
+          <p>30年前の会長就任時に掲げられた3つの指針の筆頭であり、今回の「3年千日」の合言葉として再び定められました。単なる振り返りではなく、「親様からお教えいただいた通りの信仰の元に一人ひとりが立ち返らせていただこう」という深い意味が込められています。その具体的な実践として、配布された『信者のしおり』を3年間毎日拝読して心に治めることが呼びかけられています。</p>
         </div>
-      </form>
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-[#1e3a5f]">② ご守護をいただける心と身の行いを実践しよう</h4>
+          <p>お道の教理は理屈ではなく「身に行う」もの。「自らの胸の掃除（ほこりを払うこと）」と「人助け」は2つにして1つとして実践することが強調されています。若先生の講話でも「心が先で、形が後」「しなければならない」から「させていただきたい」真心への転換が語られました。</p>
+        </div>
+        <div class="space-y-1.5">
+          <h4 class="font-bold text-[#1e3a5f]">③ 身近な人からにおいがけ・おぢばへお連れしよう</h4>
+          <p>原点の『教えの理』に基づくおたすけによって道が広がった歴史を踏まえ、後継者ご夫婦の単独布教とともに、私たち一人ひとりも身近な方へ「かしもの・かりもの」「八つのほこり」、そして我が身の「懺悔話」を伝え、2029年12月2日の第6代会長就任奉告祭（目標参拝者数1,000名）へ真心を携えて向かいます。</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+        <button id="modalToLectureBtn" type="button" class="text-xs font-semibold text-[#1e3a5f] hover:underline">
+          若先生の講話全文を開く →
+        </button>
+        <button id="closeDetailModalBtn2" type="button" class="px-4 py-1.5 rounded-lg bg-[#1e3a5f] text-white text-xs font-bold">閉じる</button>
+      </div>
     </div>
   </div>
 
-  <!-- Confirm Modal -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6 space-y-4">
-      <h3 id="confirm-modal-title" class="text-base font-bold text-slate-800">確認</h3>
-      <p id="confirm-modal-message" class="text-sm text-slate-600 leading-relaxed"></p>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">キャンセル</button>
-        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">削除する</button>
+  <!-- Modal: Countdown Settings -->
+  <div id="countdownModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base">3年千日 カウントダウン設定</h3>
+        <button id="closeCountdownModalBtn" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label for="settingStartDate" class="block text-xs font-semibold text-slate-600 mb-1">開始日</label>
+          <input id="settingStartDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="settingTargetDate" class="block text-xs font-semibold text-slate-600 mb-1">目標日（奉告祭）</label>
+          <input id="settingTargetDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button id="presetAuto1000Btn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">開始日＋1,000日を自動計算</button>
+            <button id="presetOfficialBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900">奉告祭（2029/12/2）に戻す</button>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button id="cancelCountdownBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">キャンセル</button>
+        <button id="saveCountdownBtn" type="button" class="px-4 py-1.5 rounded-lg bg-[#1e3a5f] text-white text-xs font-bold">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Memo Full View -->
+  <div id="memoModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <h3 id="memoModalTitle" class="font-bold text-sm sm:text-base">お話メモ</h3>
+        <button id="closeMemoModalBtn" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <div id="memoModalBadges" class="flex flex-wrap gap-2 text-xs"></div>
+        <p id="memoModalBody" class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed"></p>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between">
+        <button id="memoModalEditBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">✎ この日を訂正する</button>
+        <button id="closeMemoModalBtn2" type="button" class="px-4 py-1.5 rounded-lg bg-[#1e3a5f] text-white text-xs font-bold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden">
+      <div class="p-5 space-y-2">
+        <h3 class="font-bold text-base text-slate-900">記録を削除しますか？</h3>
+        <p id="deleteModalText" class="text-sm text-slate-600"></p>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">キャンセル</button>
+        <button id="confirmDeleteBtn" type="button" class="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Photo Preview -->
+  <div id="photoModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-4 py-3 bg-[#1e3a5f] text-white flex items-center justify-between">
+        <h3 id="photoModalTitle" class="font-bold text-sm truncate">お宅の写真</h3>
+        <button id="closePhotoModalBtn" type="button" class="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+      <div class="p-4 bg-slate-100 flex justify-center">
+        <img id="photoModalImg" alt="お宅の拡大写真" class="max-h-[60vh] max-w-full rounded-lg object-contain" />
+      </div>
+      <div class="px-4 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-2">
+        <a id="photoModalMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+          class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+          🗺 Googleマップで開く ↗
+        </a>
+        <button id="closePhotoModalBtn2" type="button" class="ml-auto px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">閉じる</button>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg max-w-[90vw] text-center"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'tenrikyo_visit_records_v1';
-      const COUNTDOWN_KEY = 'tenrikyo_sannen_sennichi_v2';
-      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+      'use strict';
 
-      let records = []; // [{ date: 'YYYY-MM-DD', count: number, memo: string }]
-      let countdownConfig = null; // { startDate: 'YYYY-MM-DD', targetDate: 'YYYY-MM-DD' }
-      let activeTab = 'list';
-      let formMode = 'add'; // 'add' | 'correct' 
+      const STORAGE_KEY = 'nioigake_records_v2';
+      const SETTINGS_KEY = 'nioigake_settings_v2';
+      const PLACES_KEY = 'nioigake_places_v1';
+      const DEFAULT_START = '2026-09-26';
+      const DEFAULT_TARGET = '2029-12-02';
+
+      const DAILY_QUOTES = [
+        { cat: 'あり方', text: 'おやさまの教えはいつも「心が先で、形が後」。' },
+        { cat: '真心', text: '「しなければならない」から、自発的で積極的な「させていただきたい」という心へ。' },
+        { cat: '元に立ち返ろう', text: '親様が説かれた原点の教えに立ち返り、同じ世界観で信仰の喜びに浴したい。' },
+        { cat: '親神様のご守護', text: '十全のお働き一つひとつに神名が付けられ、体内とこの世界のご守護を具体的に教えてくださっている。' },
+        { cat: 'かしもの・かりもの', text: '人は自分の力で生きているわけではない。起きていても寝ていても、神様に生かされている。' },
+        { cat: '親神様の懐住まい', text: '体は神様からの借り物、この世のすべては与え物。唯一自分のものとして許されているのが「心」。' },
+        { cat: '八つのほこり', text: '外に矢印を向けて他責にせず、「八つのほこり」を物差しに自分自身へ矢印を向けて反省する。' },
+        { cat: '誠真実', text: '問われているのは「助けることができたか」という形ではなく、「そもそも助ける心があるか」という中身。' },
+        { cat: '懺悔話の大切さ', text: '正解を押し付けるのではなく、「かしもの・かりもの」と「八つのほこり」を話し、我が身の懺悔話を語る。' },
+        { cat: '2029年12月2日 奉告祭', text: '教えの理を心に収め、懺悔話ができる自分になって、真心を携えて1,000名でお集まりいただきたい。' }
+      ];
+
+      let records = {}; // { 'YYYY-MM-DD': { count: number, memo: string, shiori: boolean, zange: boolean } }
+      let settings = { startDate: DEFAULT_START, targetDate: DEFAULT_TARGET };
+      let isEditMode = false;
       let chartMode = 'daily';
       let chartInstance = null;
-      let pendingConfirmAction = null;
+      let currentQuoteIndex = 0;
+      let places = []; // [{ id, date, label, memo, lat, lng, photo }]
+      let pendingPhotoDataUrl = '';
+      let pendingDeleteDate = null;
+      let pendingDeletePlaceId = null;
+      let currentMemoModalDate = null;
       let toastTimer = null;
 
-      // ---------- Date Helpers (Local Time) ----------
-      function toLocalISO(d) {
+      // Utility: safe localStorage
+      function safeGetItem(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSetItem(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+      }
+
+      // Date helpers (local timezone)
+      function formatDateYMD(d) {
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
+        return y + '-' + m + '-' + day;
       }
-
-      function parseLocalISO(iso) {
-        const parts = iso.split('-').map(Number);
+      function parseYMD(str) {
+        const parts = (str || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return new Date();
         return new Date(parts[0], parts[1] - 1, parts[2]);
       }
-
-      function addDaysISO(iso, days) {
-        const d = parseLocalISO(iso);
-        d.setDate(d.getDate() + days);
-        return toLocalISO(d);
+      function formatJapaneseDate(ymd) {
+        const d = parseYMD(ymd);
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日(' + days[d.getDay()] + ')';
+      }
+      function getTodayYMD() {
+        return formatDateYMD(new Date());
       }
 
-      function diffDaysISO(fromISO, toISO) {
-        const a = parseLocalISO(fromISO);
-        const b = parseLocalISO(toISO);
-        return Math.round((b - a) / 86400000);
-      }
-
-      function formatShortJPDate(iso) {
-        const d = parseLocalISO(iso);
-        return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-      }
-
-      function loadCountdownConfig() {
-        const fallback = { startDate: '2026-09-26', targetDate: '2029-11-24' };
-        try {
-          const raw = localStorage.getItem(COUNTDOWN_KEY);
-          if (!raw) return fallback;
-          const parsed = JSON.parse(raw);
-          if (parsed && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(parsed.targetDate)) {
-            return parsed;
-          }
-          return fallback;
-        } catch (e) {
-          return fallback;
-        }
-      }
-
-      function saveCountdownConfig() {
-        try {
-          localStorage.setItem(COUNTDOWN_KEY, JSON.stringify(countdownConfig));
-        } catch (e) {
-          // Ignore storage restrictions
-        }
-      }
-
-      function renderCountdown() {
-        if (!countdownConfig) countdownConfig = loadCountdownConfig();
-        const todayISO = toLocalISO(new Date());
-        const totalDays = Math.max(1, diffDaysISO(countdownConfig.startDate, countdownConfig.targetDate));
-        const rawRemaining = diffDaysISO(todayISO, countdownConfig.targetDate);
-        const remaining = Math.max(0, rawRemaining);
-        const elapsed = Math.min(totalDays, Math.max(0, diffDaysISO(countdownConfig.startDate, todayISO)));
-        const pct = Math.min(100, Math.max(0, (elapsed / totalDays) * 100));
-
-        document.getElementById('countdown-remaining').textContent = remaining.toLocaleString('ja-JP');
-        document.getElementById('countdown-meta').textContent = rawRemaining <= 0
-          ? '（目標日を達成しました！）'
-          : `（経過 ${elapsed.toLocaleString('ja-JP')}日 / 全${totalDays.toLocaleString('ja-JP')}日）`;
-        document.getElementById('countdown-progress-bar').style.width = `${pct.toFixed(1)}%`;
-        document.getElementById('countdown-start-label').textContent = `開始: ${formatShortJPDate(countdownConfig.startDate)}`;
-        document.getElementById('countdown-progress-text').textContent = `${pct.toFixed(1)}%`;
-        const targetSuffix = countdownConfig.targetDate === '2029-11-24' ? '（奉告祭）' : '';
-        document.getElementById('countdown-target-label').textContent = `目標: ${formatShortJPDate(countdownConfig.targetDate)}${targetSuffix}`;
-      }
-
-      function formatJapaneseDate(iso) {
-        const d = parseLocalISO(iso);
-        const y = d.getFullYear();
-        const m = d.getMonth() + 1;
-        const day = d.getDate();
-        const w = WEEKDAYS[d.getDay()];
-        return `${y}/${String(m).padStart(2, '0')}/${String(day).padStart(2, '0')} (${w})`;
-      }
-
-      function getMondayOfWeek(d) {
-        const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        const day = copy.getDay(); // 0=Sun, 1=Mon...
-        const diff = day === 0 ? -6 : 1 - day;
-        copy.setDate(copy.getDate() + diff);
-        return copy;
-      }
-
-      function getSundayOfWeek(monday) {
-        const copy = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate());
-        copy.setDate(copy.getDate() + 6);
-        return copy;
-      }
-
-      function getTodayInfo() {
-        const now = new Date();
-        const todayISO = toLocalISO(now);
-        const mon = getMondayOfWeek(now);
-        const sun = getSundayOfWeek(mon);
-        const monthPrefix = todayISO.slice(0, 7);
-        return {
-          now,
-          todayISO,
-          weekStartISO: toLocalISO(mon),
-          weekEndISO: toLocalISO(sun),
-          weekRangeLabel: `${mon.getMonth() + 1}/${mon.getDate()}〜${sun.getMonth() + 1}/${sun.getDate()}`,
-          monthPrefix,
-          monthLabel: `${now.getFullYear()}年${now.getMonth() + 1}月`
-        };
-      }
-
-      // ---------- Storage ----------
-      function loadRecords() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed)) return [];
-          return parsed
-            .filter(r => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
-            .map(r => ({
-              date: r.date,
-              count: Math.max(0, parseInt(r.count, 10) || 0),
-              memo: typeof r.memo === 'string' ? r.memo : ''
-            }));
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function saveRecords() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-        } catch (e) {
-          // Ignore storage quota / sandbox restrictions
-        }
-      }
-
-      // ---------- UI Feedback ----------
-      function showToast(message) {
+      function showToast(msg) {
         const el = document.getElementById('toast');
-        el.textContent = message;
-        el.classList.remove('opacity-0');
-        el.classList.add('opacity-100');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'toast-enter');
+        void el.offsetWidth;
+        el.classList.add('toast-enter');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.classList.remove('opacity-100');
-          el.classList.add('opacity-0');
-        }, 2400);
+        toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 2800);
       }
 
-      function openConfirmModal(title, message, okLabel, onConfirm) {
-        document.getElementById('confirm-modal-title').textContent = title;
-        document.getElementById('confirm-modal-message').textContent = message;
-        document.getElementById('confirm-ok').textContent = okLabel || '削除する';
-        pendingConfirmAction = onConfirm;
-        const modal = document.getElementById('confirm-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeConfirmModal() {
-        const modal = document.getElementById('confirm-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        pendingConfirmAction = null;
-      }
-
-      // ---------- Hint & Correction Sync for Selected Date ----------
-      function populateRecordedDateSelect() {
-        const sel = document.getElementById('select-recorded-date');
-        if (!sel) return;
-        const curDate = document.getElementById('input-date').value;
-        const sortedDesc = [...records].sort((a, b) => b.date.localeCompare(a.date));
-        sel.innerHTML = '<option value="">記録済みの日付から選ぶ…</option>' +
-          sortedDesc.map(r => `<option value="${escapeHTML(r.date)}">${escapeHTML(formatJapaneseDate(r.date))}（${r.count}件）</option>`).join('');
-        if (sortedDesc.some(r => r.date === curDate)) {
-          sel.value = curDate;
-        }
-      }
-
-      function loadSelectedDateForCorrection() {
-        if (formMode !== 'correct') return;
-        const dateVal = document.getElementById('input-date').value;
-        const existing = records.find(r => r.date === dateVal);
-        if (existing) {
-          document.getElementById('input-count').value = existing.count;
-          document.getElementById('input-memo').value = existing.memo || '';
+      // Auto-migrate from any prior version's localStorage key if v2 is empty
+      function loadData() {
+        const raw = safeGetItem(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              records = parsed;
+            }
+          } catch (e) { records = {}; }
         } else {
-          document.getElementById('input-count').value = 0;
-          document.getElementById('input-memo').value = '';
+          // Scan existing localStorage keys for legacy visit records
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (!k || k === STORAGE_KEY || k === SETTINGS_KEY) continue;
+              const val = localStorage.getItem(k);
+              if (!val || (val[0] !== '[' && val[0] !== '{')) continue;
+              try {
+                const parsed = JSON.parse(val);
+                const migrated = extractLegacyRecords(parsed);
+                if (Object.keys(migrated).length > 0) {
+                  records = migrated;
+                  safeSetItem(STORAGE_KEY, JSON.stringify(records));
+                  break;
+                }
+              } catch (e) { /* skip non-JSON */ }
+            }
+          } catch (e) { /* ignore */ }
         }
-        const memoEl = document.getElementById('input-memo');
-        const countEl = document.getElementById('memo-char-count');
-        if (memoEl && countEl) countEl.textContent = `${memoEl.value.length} / 2000文字`;
+
+        const rawSettings = safeGetItem(SETTINGS_KEY);
+        if (rawSettings) {
+          try {
+            const s = JSON.parse(rawSettings);
+            if (s && s.startDate && s.targetDate) {
+              settings = s;
+            }
+          } catch (e) { /* default */ }
+        }
+
+        const rawPlaces = safeGetItem(PLACES_KEY);
+        if (rawPlaces) {
+          try {
+            const p = JSON.parse(rawPlaces);
+            if (Array.isArray(p)) places = p;
+          } catch (e) { places = []; }
+        }
       }
 
-      function setFormMode(mode) {
-        formMode = mode;
-        const isCorrect = mode === 'correct';
-        const btnAdd = document.getElementById('mode-btn-add');
-        const btnCor = document.getElementById('mode-btn-correct');
-        const heading = document.getElementById('form-heading');
-        const bar = document.getElementById('form-accent-bar');
-        const corBar = document.getElementById('correction-bar');
-        const submitBtn = document.getElementById('btn-submit-visit');
-        const submitLabel = document.getElementById('btn-submit-label');
-        const countLabel = document.getElementById('label-input-count');
-        const wrapModeAdd = document.getElementById('wrap-mode-add');
+      function extractLegacyRecords(data) {
+        const out = {};
+        const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+        if (Array.isArray(data)) {
+          data.forEach(function (item) {
+            if (item && typeof item === 'object' && dateRe.test(item.date)) {
+              const cnt = Number(item.count != null ? item.count : item.visits);
+              if (!isNaN(cnt)) {
+                out[item.date] = {
+                  count: cnt,
+                  memo: String(item.memo || item.note || ''),
+                  shiori: Boolean(item.shiori),
+                  zange: Boolean(item.zange)
+                };
+              }
+            }
+          });
+        } else if (data && typeof data === 'object') {
+          Object.keys(data).forEach(function (k) {
+            if (dateRe.test(k)) {
+              const v = data[k];
+              if (typeof v === 'number') {
+                out[k] = { count: v, memo: '', shiori: false, zange: false };
+              } else if (v && typeof v === 'object') {
+                const cnt = Number(v.count != null ? v.count : v.visits);
+                if (!isNaN(cnt)) {
+                  out[k] = {
+                    count: cnt,
+                    memo: String(v.memo || v.note || ''),
+                    shiori: Boolean(v.shiori),
+                    zange: Boolean(v.zange)
+                  };
+                }
+              }
+            }
+          });
+        }
+        return out;
+      }
 
-        if (isCorrect) {
-          btnCor.className = 'px-3 py-1.5 rounded-lg bg-amber-600 text-white shadow-sm transition cursor-pointer';
-          btnAdd.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
-          heading.textContent = '記録済みの件数を訂正する';
-          bar.className = 'w-1.5 h-5 rounded-full bg-amber-500 inline-block';
-          corBar.classList.remove('hidden');
-          submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2';
-          submitLabel.textContent = '✎ この件数に訂正する';
-          countLabel.textContent = '訂正後の訪問件数';
-          wrapModeAdd.classList.add('hidden');
-          populateRecordedDateSelect();
-          loadSelectedDateForCorrection();
+      function saveData() {
+        safeSetItem(STORAGE_KEY, JSON.stringify(records));
+      }
+      function saveSettings() {
+        safeSetItem(SETTINGS_KEY, JSON.stringify(settings));
+      }
+
+      // Quote strip
+      function renderQuote() {
+        const q = DAILY_QUOTES[currentQuoteIndex % DAILY_QUOTES.length];
+        document.getElementById('quoteCategory').textContent = q.cat;
+        document.getElementById('dailyQuoteText').textContent = q.text;
+      }
+
+      // Countdown
+      function renderCountdown() {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const start = parseYMD(settings.startDate);
+        const target = parseYMD(settings.targetDate);
+        const msPerDay = 86400000;
+
+        const totalDays = Math.max(1, Math.round((target - start) / msPerDay));
+        const remaining = Math.max(0, Math.round((target - todayMidnight) / msPerDay));
+        const elapsed = Math.max(0, Math.round((todayMidnight - start) / msPerDay) + 1);
+        const pct = Math.min(100, Math.max(0, ((totalDays - remaining) / totalDays) * 100));
+
+        document.getElementById('countdownRemaining').textContent = remaining.toLocaleString();
+        document.getElementById('countdownElapsed').textContent = elapsed.toLocaleString();
+        document.getElementById('countdownPercent').textContent = pct.toFixed(1) + '%';
+        document.getElementById('countdownBar').style.width = pct.toFixed(1) + '%';
+        document.getElementById('countdownStartText').textContent = '開始：' + formatJapaneseDate(settings.startDate).replace(/\(.\)$/, '');
+        document.getElementById('countdownTargetLabel').textContent =
+          '目標日：' + formatJapaneseDate(settings.targetDate).replace(/\(.\)$/, '') + '（第6代会長就任奉告祭）';
+      }
+
+      // Summary totals
+      function renderSummaries() {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        // Monday-start week
+        const dayOfWeek = today.getDay();
+        const diffToMonday = (dayOfWeek + 6) % 7;
+        const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - diffToMonday);
+        const weekStartStr = formatDateYMD(weekStart);
+        const monthPrefix = formatDateYMD(today).slice(0, 7);
+
+        let weekSum = 0;
+        let monthSum = 0;
+        let allSum = 0;
+
+        Object.keys(records).forEach(function (ymd) {
+          const cnt = Number(records[ymd].count) || 0;
+          allSum += cnt;
+          if (ymd.startsWith(monthPrefix)) monthSum += cnt;
+          if (ymd >= weekStartStr && ymd <= formatDateYMD(today)) weekSum += cnt;
+        });
+
+        document.getElementById('weekTotal').textContent = weekSum.toLocaleString();
+        document.getElementById('monthTotal').textContent = monthSum.toLocaleString();
+        document.getElementById('allTotal').textContent = allSum.toLocaleString();
+      }
+
+      // Populate recorded date select for edit mode
+      function renderRecordedDateSelect() {
+        const sel = document.getElementById('recordedDateSelect');
+        const dates = Object.keys(records).sort().reverse();
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">-- 記録済みの日付を選択 --</option>';
+        dates.forEach(function (ymd) {
+          const opt = document.createElement('option');
+          opt.value = ymd;
+          opt.textContent = formatJapaneseDate(ymd) + '（' + records[ymd].count + '件）';
+          sel.appendChild(opt);
+        });
+        if (prev && records[prev]) sel.value = prev;
+      }
+
+      function loadDateIntoForm(ymd) {
+        const rec = records[ymd];
+        document.getElementById('visitDate').value = ymd;
+        document.getElementById('visitCount').value = rec ? rec.count : 0;
+        document.getElementById('visitMemo').value = rec ? (rec.memo || '') : '';
+        document.getElementById('checkShiori').checked = rec ? Boolean(rec.shiori) : false;
+        document.getElementById('checkZange').checked = rec ? Boolean(rec.zange) : false;
+        updateMemoCharCount();
+      }
+
+      function setEditMode(enabled, targetDate) {
+        isEditMode = enabled;
+        const card = document.getElementById('entryCard');
+        const heading = document.getElementById('formHeading');
+        const toggleBtn = document.getElementById('toggleEditModeBtn');
+        const pickerWrap = document.getElementById('editDatePickerWrap');
+        const addWrap = document.getElementById('addModeCheckboxWrap');
+        const saveBtn = document.getElementById('saveRecordBtn');
+        const cancelBtn = document.getElementById('cancelEditBtn');
+
+        if (enabled) {
+          card.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+          heading.textContent = '件数・メモを訂正（上書き）';
+          toggleBtn.textContent = '＋ 新規記録に戻る';
+          pickerWrap.classList.remove('hidden');
+          addWrap.classList.add('hidden');
+          saveBtn.textContent = 'この内容に訂正する';
+          saveBtn.classList.remove('bg-[#1e3a5f]', 'hover:bg-[#2c5282]');
+          saveBtn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+          cancelBtn.classList.remove('hidden');
+          renderRecordedDateSelect();
+          const chosen = targetDate || document.getElementById('visitDate').value || getTodayYMD();
+          document.getElementById('recordedDateSelect').value = records[chosen] ? chosen : '';
+          loadDateIntoForm(chosen);
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else {
-          btnAdd.className = 'px-3 py-1.5 rounded-lg bg-[#1E3A5F] text-white shadow-sm transition cursor-pointer';
-          btnCor.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
-          heading.textContent = '今日の件数を記録する';
-          bar.className = 'w-1.5 h-5 rounded-full bg-[#1E3A5F] inline-block';
-          corBar.classList.add('hidden');
-          submitBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-[#1E3A5F] hover:bg-[#162C49] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2';
-          submitLabel.textContent = '記録する';
-          countLabel.textContent = '訪問件数';
-          wrapModeAdd.classList.remove('hidden');
-          document.getElementById('input-count').value = 1;
-          document.getElementById('input-memo').value = '';
-        }
-        updateSelectedDateHint();
-      }
-
-      function updateSelectedDateHint() {
-        const dateVal = document.getElementById('input-date').value;
-        const hintEl = document.getElementById('existing-date-hint');
-        const existing = records.find(r => r.date === dateVal);
-        if (existing) {
-          hintEl.textContent = formMode === 'correct'
-            ? `現在の記録: ${existing.count} 件（この数値を上書き訂正します）`
-            : `この日は現在 ${existing.count} 件 記録済み`;
-          hintEl.classList.remove('hidden');
-        } else if (formMode === 'correct') {
-          hintEl.textContent = 'この日はまだ記録がありません（入力した件数で新規登録されます）';
-          hintEl.classList.remove('hidden');
-        } else {
-          hintEl.classList.add('hidden');
+          card.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+          heading.textContent = '本日のにをいがけを記録';
+          toggleBtn.textContent = '✎ 件数を訂正';
+          pickerWrap.classList.add('hidden');
+          addWrap.classList.remove('hidden');
+          saveBtn.textContent = '記録する';
+          saveBtn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+          saveBtn.classList.add('bg-[#1e3a5f]', 'hover:bg-[#2c5282]');
+          cancelBtn.classList.add('hidden');
+          document.getElementById('visitDate').value = getTodayYMD();
+          document.getElementById('visitCount').value = 1;
+          document.getElementById('visitMemo').value = '';
+          const todayRec = records[getTodayYMD()];
+          document.getElementById('checkShiori').checked = todayRec ? Boolean(todayRec.shiori) : false;
+          document.getElementById('checkZange').checked = todayRec ? Boolean(todayRec.zange) : false;
+          updateMemoCharCount();
         }
       }
 
-      // ---------- Escape HTML ----------
-      function escapeHTML(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+      function updateMemoCharCount() {
+        const len = document.getElementById('visitMemo').value.length;
+        document.getElementById('memoCharCount').textContent = len + ' / 2000';
       }
 
-      // ---------- Render All ----------
-      function render() {
-        const info = getTodayInfo();
-        renderCountdown();
+      // Visit List
+      function renderVisitList() {
+        const container = document.getElementById('visitListContainer');
+        const keyword = document.getElementById('searchMemoInput').value.trim().toLowerCase();
+        const allDates = Object.keys(records).sort().reverse();
+        const filtered = allDates.filter(function (ymd) {
+          if (!keyword) return true;
+          const rec = records[ymd];
+          return ymd.includes(keyword) || (rec.memo || '').toLowerCase().includes(keyword);
+        });
 
-        // Header date
-        document.getElementById('header-today-label').textContent =
-          `本日: ${info.now.getFullYear()}年${info.now.getMonth() + 1}月${info.now.getDate()}日 (${WEEKDAYS[info.now.getDay()]})`;
-
-        // Sort chronologically ascending to compute running cumulative total
-        const sortedAsc = [...records].sort((a, b) => a.date.localeCompare(b.date));
-        const runningMap = new Map();
-        let runningTotal = 0;
-        for (const r of sortedAsc) {
-          runningTotal += r.count;
-          runningMap.set(r.date, runningTotal);
-        }
-
-        // Compute KPIs
-        let weekTotal = 0;
-        let weekDays = 0;
-        let monthTotal = 0;
-        let monthDays = 0;
-        let allTotal = runningTotal;
-        let allDays = records.filter(r => r.count > 0).length;
-
-        for (const r of records) {
-          if (r.date >= info.weekStartISO && r.date <= info.weekEndISO) {
-            weekTotal += r.count;
-            if (r.count > 0) weekDays++;
-          }
-          if (r.date.startsWith(info.monthPrefix)) {
-            monthTotal += r.count;
-            if (r.count > 0) monthDays++;
-          }
-        }
-
-        const monthAvg = monthDays > 0 ? (monthTotal / monthDays).toFixed(1) : '0.0';
-
-        document.getElementById('kpi-week-range').textContent = info.weekRangeLabel;
-        document.getElementById('kpi-week-total').textContent = weekTotal.toLocaleString('ja-JP');
-        document.getElementById('kpi-week-sub').textContent = `訪問日数: ${weekDays}日`;
-
-        document.getElementById('kpi-month-label').textContent = info.monthLabel;
-        document.getElementById('kpi-month-total').textContent = monthTotal.toLocaleString('ja-JP');
-        document.getElementById('kpi-month-sub').textContent = `訪問日数: ${monthDays}日・平均 ${monthAvg}件/日`;
-
-        document.getElementById('kpi-all-total').textContent = allTotal.toLocaleString('ja-JP');
-        document.getElementById('kpi-all-sub').textContent = `累計訪問日数: ${allDays}日`;
-
-        populateRecordedDateSelect();
-        updateSelectedDateHint();
-        renderList(info, runningMap);
-        renderMonthly();
-        if (activeTab === 'chart') {
-          renderChart();
-        }
-      }
-
-      function renderList(info, runningMap) {
-        const filterVal = document.getElementById('filter-period').value;
-        const searchEl = document.getElementById('filter-search');
-        const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
-        let filtered = [...records].sort((a, b) => b.date.localeCompare(a.date));
-
-        if (filterVal === 'week') {
-          filtered = filtered.filter(r => r.date >= info.weekStartISO && r.date <= info.weekEndISO);
-        } else if (filterVal === 'month') {
-          filtered = filtered.filter(r => r.date.startsWith(info.monthPrefix));
-        }
-        if (query) {
-          filtered = filtered.filter(r =>
-            (r.memo && r.memo.toLowerCase().includes(query)) ||
-            r.date.includes(query) ||
-            formatJapaneseDate(r.date).toLowerCase().includes(query)
-          );
-        }
-
-        const subtotal = filtered.reduce((sum, r) => sum + r.count, 0);
-        document.getElementById('filter-subtotal').textContent =
-          `${filtered.length}日・計 ${subtotal.toLocaleString('ja-JP')}件`;
-
-        const emptyEl = document.getElementById('empty-state');
-        const tableWrap = document.getElementById('table-wrapper');
-        const tbody = document.getElementById('records-tbody');
+        document.getElementById('listCountInfo').textContent =
+          keyword ? ('検索結果：' + filtered.length + '日分（全' + allDates.length + '日分）') : ('記録：' + allDates.length + '日分');
 
         if (filtered.length === 0) {
-          emptyEl.classList.remove('hidden');
-          tableWrap.classList.add('hidden');
-          tbody.innerHTML = '';
+          container.innerHTML =
+            '<div class="text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">' +
+            (allDates.length === 0
+              ? 'まだ記録がありません。上の入力欄から今日のにをいがけ件数を記録してみましょう。'
+              : '条件に一致する記録が見つかりませんでした。') +
+            '</div>';
           return;
         }
 
-        emptyEl.classList.add('hidden');
-        tableWrap.classList.remove('hidden');
+        container.innerHTML = '';
+        filtered.forEach(function (ymd) {
+          const rec = records[ymd];
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2';
 
-        tbody.innerHTML = filtered.map(r => {
-          const isToday = r.date === info.todayISO;
-          const cum = runningMap.get(r.date) || 0;
-          const todayBadge = isToday
-            ? '<span class="ml-1.5 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 align-middle">今日</span>'
-            : '';
-          return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 pr-3 font-medium text-slate-800 whitespace-nowrap tabular-nums">
-                ${escapeHTML(formatJapaneseDate(r.date))}${todayBadge}
-              </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums">
-                <span class="font-bold text-[#1E3A5F] text-base">${r.count.toLocaleString('ja-JP')}</span>
-                <span class="text-xs text-slate-500 ml-0.5">件</span>
-              </td>
-              <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums text-slate-600 font-medium">
-                ${cum.toLocaleString('ja-JP')} <span class="text-xs text-slate-400">件</span>
-              </td>
-              <td class="py-3 px-3 text-slate-700 text-xs sm:text-sm max-w-[280px]">
-                ${r.memo
-                  ? `<button type="button" data-action="view-memo" data-date="${escapeHTML(r.date)}" class="text-left group cursor-pointer w-full">
-                       <div class="whitespace-pre-line line-clamp-2 leading-relaxed group-hover:text-[#1E3A5F] transition">${escapeHTML(r.memo)}</div>
-                       <span class="text-[11px] font-semibold text-amber-700 group-hover:underline">全文を見る</span>
-                     </button>`
-                  : '<span class="text-slate-300">—</span>'}
-              </td>
-              <td class="py-3 pl-3 text-right whitespace-nowrap">
-                <button type="button" data-action="edit" data-date="${escapeHTML(r.date)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold mr-1.5 transition cursor-pointer">✎ 件数を訂正</button>
-                <button type="button" data-action="delete" data-date="${escapeHTML(r.date)}" class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">削除</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
+          const topRow = document.createElement('div');
+          topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+
+          const leftInfo = document.createElement('div');
+          leftInfo.className = 'flex flex-wrap items-center gap-2';
+
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'text-sm font-bold text-slate-800';
+          dateSpan.textContent = formatJapaneseDate(ymd);
+
+          const countBadge = document.createElement('span');
+          countBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#1e3a5f] text-white';
+          countBadge.textContent = rec.count + '件';
+
+          leftInfo.appendChild(dateSpan);
+          leftInfo.appendChild(countBadge);
+
+          if (rec.shiori) {
+            const b = document.createElement('span');
+            b.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
+            b.textContent = '📖 しおり';
+            leftInfo.appendChild(b);
+          }
+          if (rec.zange) {
+            const b = document.createElement('span');
+            b.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-900';
+            b.textContent = '🙏 点検';
+            leftInfo.appendChild(b);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-900';
+          editBtn.textContent = '✎ 訂正';
+          editBtn.addEventListener('click', function () { setEditMode(true, ymd); });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 border border-slate-200 text-xs font-semibold text-red-600';
+          delBtn.textContent = '削除';
+          delBtn.addEventListener('click', function () { openDeleteModal(ymd); });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          topRow.appendChild(leftInfo);
+          topRow.appendChild(actions);
+          card.appendChild(topRow);
+
+          if (rec.memo && rec.memo.trim()) {
+            const memoWrap = document.createElement('div');
+            memoWrap.className = 'bg-white rounded-lg border border-slate-200/80 px-3 py-2 text-xs sm:text-sm text-slate-700';
+
+            const preview = document.createElement('p');
+            preview.className = 'whitespace-pre-wrap line-clamp-2 leading-relaxed';
+            preview.textContent = rec.memo;
+            memoWrap.appendChild(preview);
+
+            if (rec.memo.length > 60 || rec.memo.includes('\n')) {
+              const fullBtn = document.createElement('button');
+              fullBtn.type = 'button';
+              fullBtn.className = 'mt-1.5 text-xs font-semibold text-[#1e3a5f] hover:underline';
+              fullBtn.textContent = '全文を見る →';
+              fullBtn.addEventListener('click', function () { openMemoModal(ymd); });
+              memoWrap.appendChild(fullBtn);
+            }
+            card.appendChild(memoWrap);
+          }
+
+          container.appendChild(card);
+        });
       }
 
-      function renderMonthly() {
-        const map = new Map();
-        for (const r of records) {
-          const ym = r.date.slice(0, 7);
-          const cur = map.get(ym) || { ym, total: 0, days: 0 };
-          cur.total += r.count;
-          if (r.count > 0) cur.days += 1;
-          map.set(ym, cur);
-        }
+      // Monthly Summary Table
+      function renderMonthlySummary() {
+        const container = document.getElementById('monthlyTableContainer');
+        const map = {};
+        let totalShiori = 0;
+        let totalZange = 0;
 
-        const list = Array.from(map.values()).sort((a, b) => b.ym.localeCompare(a.ym));
-        const emptyEl = document.getElementById('monthly-empty');
-        const wrapEl = document.getElementById('monthly-table-wrapper');
-        const tbody = document.getElementById('monthly-tbody');
+        Object.keys(records).forEach(function (ymd) {
+          const ym = ymd.slice(0, 7);
+          const rec = records[ymd];
+          if (!map[ym]) map[ym] = { days: 0, count: 0, shiori: 0, zange: 0 };
+          map[ym].days += 1;
+          map[ym].count += Number(rec.count) || 0;
+          if (rec.shiori) { map[ym].shiori += 1; totalShiori += 1; }
+          if (rec.zange) { map[ym].zange += 1; totalZange += 1; }
+        });
 
-        if (list.length === 0) {
-          emptyEl.classList.remove('hidden');
-          wrapEl.classList.add('hidden');
-          tbody.innerHTML = '';
+        document.getElementById('practiceSummaryBadge').textContent =
+          'しおり拝読 ' + totalShiori + '日 ／ 点検 ' + totalZange + '日';
+
+        const months = Object.keys(map).sort().reverse();
+        if (months.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-500 py-6 text-center">まだ月別データがありません。</p>';
           return;
         }
 
-        emptyEl.classList.add('hidden');
-        wrapEl.classList.remove('hidden');
-
-        tbody.innerHTML = list.map(m => {
-          const [y, mo] = m.ym.split('-');
-          const avg = m.days > 0 ? (m.total / m.days).toFixed(1) : '0.0';
-          return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 pr-3 font-semibold text-slate-800 whitespace-nowrap">${Number(y)}年${Number(mo)}月</td>
-              <td class="py-3 px-3 text-right font-bold text-[#1E3A5F] tabular-nums whitespace-nowrap">${m.total.toLocaleString('ja-JP')} <span class="text-xs font-normal text-slate-500">件</span></td>
-              <td class="py-3 px-3 text-right text-slate-600 tabular-nums whitespace-nowrap">${m.days}日</td>
-              <td class="py-3 pl-3 text-right text-slate-600 tabular-nums whitespace-nowrap">${avg}件/日</td>
-            </tr>
-          `;
-        }).join('');
+        let html = '<table class="w-full text-sm text-left border-collapse">';
+        html += '<thead><tr class="border-b border-slate-200 text-xs text-slate-500">';
+        html += '<th class="py-2 px-2">年月</th><th class="py-2 px-2 text-right">訪問日数</th><th class="py-2 px-2 text-right">合計件数</th><th class="py-2 px-2 text-right">しおり拝読</th>';
+        html += '</tr></thead><tbody class="divide-y divide-slate-100">';
+        months.forEach(function (ym) {
+          const row = map[ym];
+          const parts = ym.split('-');
+          html += '<tr class="hover:bg-slate-50">';
+          html += '<td class="py-2.5 px-2 font-semibold text-slate-800">' + parts[0] + '年' + Number(parts[1]) + '月</td>';
+          html += '<td class="py-2.5 px-2 text-right tabular-nums text-slate-700">' + row.days + '日</td>';
+          html += '<td class="py-2.5 px-2 text-right tabular-nums font-bold text-[#1e3a5f]">' + row.count.toLocaleString() + '件</td>';
+          html += '<td class="py-2.5 px-2 text-right tabular-nums text-amber-800">' + row.shiori + '日</td>';
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
       }
 
+      // Chart
       function renderChart() {
-        const canvas = document.getElementById('visits-chart');
+        const canvas = document.getElementById('visitChartCanvas');
         if (!canvas || typeof Chart === 'undefined') return;
 
         let labels = [];
-        let data = [];
+        let values = [];
 
         if (chartMode === 'daily') {
           const now = new Date();
-          const map = new Map(records.map(r => [r.date, r.count]));
           for (let i = 13; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-            const iso = toLocalISO(d);
-            labels.push(`${d.getMonth() + 1}/${d.getDate()}`);
-            data.push(map.get(iso) || 0);
+            const ymd = formatDateYMD(d);
+            labels.push((d.getMonth() + 1) + '/' + d.getDate());
+            values.push(records[ymd] ? Number(records[ymd].count) || 0 : 0);
           }
         } else {
-          const now = new Date();
-          const monthMap = new Map();
-          for (const r of records) {
-            const ym = r.date.slice(0, 7);
-            monthMap.set(ym, (monthMap.get(ym) || 0) + r.count);
-          }
-          for (let i = 5; i >= 0; i--) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-            labels.push(`${d.getFullYear()}/${d.getMonth() + 1}月`);
-            data.push(monthMap.get(ym) || 0);
+          const map = {};
+          Object.keys(records).forEach(function (ymd) {
+            const ym = ymd.slice(0, 7);
+            map[ym] = (map[ym] || 0) + (Number(records[ymd].count) || 0);
+          });
+          const months = Object.keys(map).sort().slice(-12);
+          if (months.length === 0) {
+            const cur = getTodayYMD().slice(0, 7);
+            labels = [cur];
+            values = [0];
+          } else {
+            labels = months.map(function (ym) {
+              const p = ym.split('-');
+              return p[0].slice(2) + '/' + Number(p[1]) + '月';
+            });
+            values = months.map(function (ym) { return map[ym]; });
           }
         }
 
         if (chartInstance) {
           chartInstance.destroy();
+          chartInstance = null;
         }
 
         chartInstance = new Chart(canvas.getContext('2d'), {
           type: 'bar',
           data: {
-            labels,
+            labels: labels,
             datasets: [{
               label: '訪問件数',
-              data,
-              backgroundColor: '#1E3A5F',
-              hoverBackgroundColor: '#D97706',
+              data: values,
+              backgroundColor: 'rgba(30, 58, 95, 0.82)',
               borderRadius: 6,
-              maxBarThickness: 36
+              maxBarThickness: 32
             }]
           },
           options: {
@@ -977,495 +1174,919 @@
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: ctx => `${ctx.parsed.y} 件`
+                  label: function (ctx) { return ctx.parsed.y + '件'; }
                 }
               }
             },
             scales: {
               y: {
                 beginAtZero: true,
-                ticks: {
-                  precision: 0,
-                  callback: v => `${v}件`
-                },
-                grid: { color: '#F1F5F9' }
-              },
-              x: {
-                grid: { display: false }
+                ticks: { precision: 0 }
               }
             }
           }
         });
       }
 
-      // ---------- CSV Export / Import ----------
-      function exportCSV() {
-        if (records.length === 0) {
-          showToast('出力する記録がありません');
+      // Modals
+      function openMemoModal(ymd) {
+        const rec = records[ymd];
+        if (!rec) return;
+        currentMemoModalDate = ymd;
+        document.getElementById('memoModalTitle').textContent = formatJapaneseDate(ymd) + '（' + rec.count + '件）';
+        const badges = document.getElementById('memoModalBadges');
+        badges.innerHTML = '';
+        if (rec.shiori) {
+          badges.innerHTML += '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">📖 『信者のしおり』拝読</span>';
+        }
+        if (rec.zange) {
+          badges.innerHTML += '<span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-semibold">🙏 懺悔話・心の点検</span>';
+        }
+        document.getElementById('memoModalBody').textContent = rec.memo || '（メモはありません）';
+        document.getElementById('memoModal').classList.remove('hidden');
+      }
+
+      function openDeleteModal(ymd) {
+        const rec = records[ymd];
+        if (!rec) return;
+        pendingDeleteDate = ymd;
+        document.getElementById('deleteModalText').textContent =
+          formatJapaneseDate(ymd) + '（' + rec.count + '件）の記録を削除してもよろしいですか？';
+        document.getElementById('deleteModal').classList.remove('hidden');
+      }
+
+      // CSV Export
+      function escapeCsvField(val) {
+        const s = String(val == null ? '' : val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function exportCsv() {
+        const dates = Object.keys(records).sort();
+        if (dates.length === 0) {
+          showToast('出力する記録がまだありません');
           return;
         }
-        const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
-        const rows = [['日付', '件数', 'メモ']];
-        for (const r of sorted) {
-          const safeMemo = `"${String(r.memo || '').replace(/"/g, '""')}"`;
-          rows.push([r.date, String(r.count), safeMemo]);
-        }
-        const csvContent = '\uFEFF' + rows.map(row => row.join(',')).join('\r\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const rows = [['日付', '件数', 'しおり拝読', '懺悔・点検', '出会った方・お話メモ']];
+        dates.forEach(function (ymd) {
+          const r = records[ymd];
+          rows.push([
+            ymd,
+            r.count,
+            r.shiori ? '1' : '0',
+            r.zange ? '1' : '0',
+            r.memo || ''
+          ]);
+        });
+        const csvStr = '\uFEFF' + rows.map(function (row) {
+          return row.map(escapeCsvField).join(',');
+        }).join('\r\n');
+
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `tenrikyo_visits_${toLocalISO(new Date())}.csv`;
+        a.download = 'nioigake_records_' + getTodayYMD().replace(/-/g, '') + '.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('CSVファイルを出力しました');
+        showToast('CSVファイルを出力しました（' + dates.length + '日分）');
       }
 
-      function parseCSVRows(text) {
+      // RFC4180-compatible CSV parser (supports multiline quoted memos & old 3-column CSV)
+      function parseCsv(text) {
+        const clean = text.replace(/^\uFEFF/, '');
         const rows = [];
         let row = [];
-        let cur = '';
+        let field = '';
         let inQuotes = false;
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
+
+        for (let i = 0; i < clean.length; i++) {
+          const c = clean[i];
+          const next = clean[i + 1];
           if (inQuotes) {
-            if (ch === '"' && text[i + 1] === '"') {
-              cur += '"';
+            if (c === '"' && next === '"') {
+              field += '"';
               i++;
-            } else if (ch === '"') {
+            } else if (c === '"') {
               inQuotes = false;
             } else {
-              cur += ch;
+              field += c;
             }
           } else {
-            if (ch === '"') {
+            if (c === '"') {
               inQuotes = true;
-            } else if (ch === ',') {
-              row.push(cur);
-              cur = '';
-            } else if (ch === '\r' && text[i + 1] === '\n') {
-              row.push(cur);
+            } else if (c === ',') {
+              row.push(field);
+              field = '';
+            } else if (c === '\r' && next === '\n') {
+              row.push(field);
               rows.push(row);
               row = [];
-              cur = '';
+              field = '';
               i++;
-            } else if (ch === '\n' || ch === '\r') {
-              row.push(cur);
+            } else if (c === '\n' || c === '\r') {
+              row.push(field);
               rows.push(row);
               row = [];
-              cur = '';
+              field = '';
             } else {
-              cur += ch;
+              field += c;
             }
           }
         }
-        if (cur.length > 0 || row.length > 0) {
-          row.push(cur);
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
           rows.push(row);
         }
         return rows;
       }
 
-      function handleImportFile(file) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
-          if (!text) {
-            showToast('ファイルが空でした');
-            return;
-          }
-          let imported = [];
-          if (text.startsWith('[')) {
-            try {
-              const parsed = JSON.parse(text);
-              if (Array.isArray(parsed)) {
-                imported = parsed
-                  .filter(r => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
-                  .map(r => ({
-                    date: r.date,
-                    count: Math.max(0, parseInt(r.count, 10) || 0),
-                    memo: typeof r.memo === 'string' ? r.memo : ''
-                  }));
-              }
-            } catch (e) {
-              showToast('JSONの読み込みに失敗しました');
-              return;
-            }
+      function importCsvText(text) {
+        const rows = parseCsv(text);
+        const dateRe = /^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/;
+        let importedCount = 0;
+
+        rows.forEach(function (cols, idx) {
+          if (!cols || cols.length < 2) return;
+          const rawDate = (cols[0] || '').trim();
+          if (idx === 0 && !dateRe.test(rawDate)) return; // skip header
+          if (!dateRe.test(rawDate)) return;
+
+          const parts = rawDate.split(/[-\/]/).map(Number);
+          const ymd = parts[0] + '-' + String(parts[1]).padStart(2, '0') + '-' + String(parts[2]).padStart(2, '0');
+          const count = Math.max(0, parseInt(cols[1], 10) || 0);
+
+          let shiori = false;
+          let zange = false;
+          let memo = '';
+
+          if (cols.length >= 5) {
+            shiori = cols[2].trim() === '1' || cols[2].trim().toLowerCase() === 'true' || cols[2].trim() === '○';
+            zange = cols[3].trim() === '1' || cols[3].trim().toLowerCase() === 'true' || cols[3].trim() === '○';
+            memo = cols[4] || '';
           } else {
-            const parsedRows = parseCSVRows(text);
-            for (let i = 0; i < parsedRows.length; i++) {
-              const cols = parsedRows[i];
-              if (cols.length < 2) continue;
-              const dateStr = cols[0].trim().replace(/\//g, '-');
-              if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(dateStr)) continue;
-              const [y, m, d] = dateStr.split('-');
-              const normDate = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-              const count = Math.max(0, parseInt(cols[1].trim(), 10) || 0);
-              const memo = (cols[2] || '').trim();
-              imported.push({ date: normDate, count, memo });
-            }
+            memo = cols[2] || '';
           }
 
-          if (imported.length === 0) {
-            showToast('読み込める記録が見つかりませんでした');
-            return;
-          }
+          records[ymd] = { count: count, memo: memo, shiori: shiori, zange: zange };
+          importedCount++;
+        });
 
-          // Merge by date (imported overwrites same date)
-          const map = new Map(records.map(r => [r.date, r]));
-          for (const item of imported) {
-            map.set(item.date, item);
-          }
-          records = Array.from(map.values());
-          saveRecords();
-          render();
-          showToast(`${imported.length}件の記録を読み込みました`);
-        };
-        reader.readAsText(file, 'UTF-8');
+        if (importedCount > 0) {
+          saveData();
+          refreshAll();
+          showToast(importedCount + '日分の記録を読み込みました');
+        } else {
+          showToast('読み込める記録が見つかりませんでした');
+        }
       }
 
-      // ---------- Event Listeners ----------
-      function switchTab(tab) {
-        activeTab = tab;
-        const tabs = [
-          { id: 'tab-list', panel: 'panel-list', key: 'list' },
-          { id: 'tab-monthly', panel: 'panel-monthly', key: 'monthly' },
-          { id: 'tab-chart', panel: 'panel-chart', key: 'chart' }
-        ];
-        for (const t of tabs) {
-          const btn = document.getElementById(t.id);
-          const panel = document.getElementById(t.panel);
-          const active = t.key === tab;
-          btn.setAttribute('aria-selected', active ? 'true' : 'false');
-          btn.className = active
-            ? 'tab-btn px-3.5 py-2.5 text-sm font-bold border-b-2 border-[#1E3A5F] text-[#1E3A5F] transition cursor-pointer'
-            : 'tab-btn px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer';
-          panel.classList.toggle('hidden', !active);
+      function savePlaces() {
+        try {
+          localStorage.setItem(PLACES_KEY, JSON.stringify(places));
+          return true;
+        } catch (e) {
+          showToast('保存容量がいっぱいです。古い写真を削除するかCSV出力してください');
+          return false;
         }
-        document.getElementById('list-filters').classList.toggle('hidden', tab !== 'list');
-        if (tab === 'chart') {
+      }
+
+      // Fallback pure-JS JPEG EXIF GPS parser (works offline even if CDN unavailable)
+      function parseJpegExifGps(buffer) {
+        try {
+          const view = new DataView(buffer);
+          if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+          let offset = 2;
+          while (offset + 4 < view.byteLength) {
+            const marker = view.getUint16(offset, false);
+            offset += 2;
+            if (marker === 0xFFE1) {
+              if (view.getUint32(offset + 2, false) !== 0x45786966) return null;
+              const tiffStart = offset + 8;
+              const little = view.getUint16(tiffStart, false) === 0x4949;
+              const firstIfd = view.getUint32(tiffStart + 4, little);
+              const ifdStart = tiffStart + firstIfd;
+              const entries = view.getUint16(ifdStart, little);
+              let gpsOffset = null;
+              for (let i = 0; i < entries; i++) {
+                const entry = ifdStart + 2 + i * 12;
+                if (view.getUint16(entry, little) === 0x8825) {
+                  gpsOffset = tiffStart + view.getUint32(entry + 8, little);
+                  break;
+                }
+              }
+              if (!gpsOffset) return null;
+              const gpsEntries = view.getUint16(gpsOffset, little);
+              let latRef = 'N', lngRef = 'E', latVals = null, lngVals = null;
+              function readRationals(valOffset) {
+                const arr = [];
+                for (let k = 0; k < 3; k++) {
+                  const num = view.getUint32(valOffset + k * 8, little);
+                  const den = view.getUint32(valOffset + k * 8 + 4, little);
+                  arr.push(den ? num / den : 0);
+                }
+                return arr;
+              }
+              for (let i = 0; i < gpsEntries; i++) {
+                const entry = gpsOffset + 2 + i * 12;
+                const tag = view.getUint16(entry, little);
+                if (tag === 1) latRef = String.fromCharCode(view.getUint8(entry + 8));
+                if (tag === 3) lngRef = String.fromCharCode(view.getUint8(entry + 8));
+                if (tag === 2) latVals = readRationals(tiffStart + view.getUint32(entry + 8, little));
+                if (tag === 4) lngVals = readRationals(tiffStart + view.getUint32(entry + 8, little));
+              }
+              if (latVals && lngVals) {
+                let lat = latVals[0] + latVals[1] / 60 + latVals[2] / 3600;
+                let lng = lngVals[0] + lngVals[1] / 60 + lngVals[2] / 3600;
+                if (latRef === 'S') lat = -lat;
+                if (lngRef === 'W') lng = -lng;
+                if (!isNaN(lat) && !isNaN(lng)) return { latitude: lat, longitude: lng };
+              }
+              return null;
+            } else if ((marker & 0xFF00) !== 0xFF00) {
+              break;
+            } else {
+              offset += view.getUint16(offset, false);
+            }
+          }
+        } catch (e) { /* ignore */ }
+        return null;
+      }
+
+      async function extractGpsFromFile(file) {
+        if (window.exifr && typeof window.exifr.gps === 'function') {
+          try {
+            const res = await window.exifr.gps(file);
+            if (res && typeof res.latitude === 'number' && typeof res.longitude === 'number' && !isNaN(res.latitude) && !isNaN(res.longitude)) {
+              return { lat: res.latitude, lng: res.longitude };
+            }
+          } catch (e) { /* fallback below */ }
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const fb = parseJpegExifGps(buf);
+          if (fb) return { lat: fb.latitude, lng: fb.longitude };
+        } catch (e) { /* ignore */ }
+        return null;
+      }
+
+      function compressPhotoFile(file) {
+        return new Promise(function (resolve) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            const img = new Image();
+            img.onload = function () {
+              const maxW = 360;
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve(canvas.toDataURL('image/jpeg', 0.65));
+              } catch (e) {
+                resolve('');
+              }
+            };
+            img.onerror = function () { resolve(''); };
+            img.src = String(reader.result || '');
+          };
+          reader.onerror = function () { resolve(''); };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updatePlacePreviewMapLink() {
+        const lat = parseFloat(document.getElementById('placeLat').value);
+        const lng = parseFloat(document.getElementById('placeLng').value);
+        const wrap = document.getElementById('placePreviewMapLinkWrap');
+        const link = document.getElementById('placePreviewMapLink');
+        if (!isNaN(lat) && !isNaN(lng)) {
+          link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lat.toFixed(6) + ',' + lng.toFixed(6));
+          wrap.classList.remove('hidden');
+        } else {
+          wrap.classList.add('hidden');
+        }
+      }
+
+      function renderPlacesList() {
+        const container = document.getElementById('placesListContainer');
+        const kw = document.getElementById('searchPlacesInput').value.trim().toLowerCase();
+        const filtered = places.filter(function (p) {
+          if (!kw) return true;
+          return (p.label || '').toLowerCase().includes(kw) ||
+                 (p.memo || '').toLowerCase().includes(kw) ||
+                 (p.date || '').includes(kw);
+        });
+
+        document.getElementById('placesCountInfo').textContent =
+          kw ? ('検索結果：' + filtered.length + '件（全' + places.length + '件）') : ('登録済みのお宅：' + places.length + '件');
+
+        if (filtered.length === 0) {
+          container.innerHTML =
+            '<div class="text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">' +
+            (places.length === 0
+              ? 'まだ登録されたお宅はありません。上の「📷 写真を選ぶ / 撮影」または「📍 現在地を取得」から登録できます。'
+              : '条件に一致するお宅が見つかりませんでした。') +
+            '</div>';
+          return;
+        }
+
+        container.innerHTML = '';
+        filtered.forEach(function (p) {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 flex items-start gap-3';
+
+          if (p.photo) {
+            const imgBtn = document.createElement('button');
+            imgBtn.type = 'button';
+            imgBtn.className = 'shrink-0 rounded-lg overflow-hidden border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]';
+            const img = document.createElement('img');
+            img.src = p.photo;
+            img.alt = p.label || 'お宅の写真';
+            img.className = 'w-20 h-20 object-cover';
+            imgBtn.appendChild(img);
+            imgBtn.addEventListener('click', function () { openPhotoModal(p); });
+            card.appendChild(imgBtn);
+          }
+
+          const body = document.createElement('div');
+          body.className = 'min-w-0 flex-1 space-y-1.5';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-start justify-between gap-2';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'min-w-0';
+          const dateEl = document.createElement('p');
+          dateEl.className = 'text-[11px] font-semibold text-slate-500';
+          dateEl.textContent = formatJapaneseDate(p.date || getTodayYMD());
+          const labelEl = document.createElement('p');
+          labelEl.className = 'text-sm font-bold text-slate-800 break-words';
+          labelEl.textContent = p.label || '（お名前・目印なし）';
+          titleWrap.appendChild(dateEl);
+          titleWrap.appendChild(labelEl);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'shrink-0 px-2 py-1 rounded-lg bg-white hover:bg-red-50 border border-slate-200 text-xs font-semibold text-red-600';
+          delBtn.textContent = '削除';
+          delBtn.addEventListener('click', function () { openDeletePlaceModal(p); });
+
+          top.appendChild(titleWrap);
+          top.appendChild(delBtn);
+          body.appendChild(top);
+
+          if (p.memo) {
+            const memoEl = document.createElement('p');
+            memoEl.className = 'text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed';
+            memoEl.textContent = p.memo;
+            body.appendChild(memoEl);
+          }
+
+          const hasCoords = typeof p.lat === 'number' && typeof p.lng === 'number' && !isNaN(p.lat) && !isNaN(p.lng);
+          const linksRow = document.createElement('div');
+          linksRow.className = 'flex flex-wrap items-center gap-2 pt-1';
+
+          if (hasCoords) {
+            const q = encodeURIComponent(p.lat.toFixed(6) + ',' + p.lng.toFixed(6));
+            const mapA = document.createElement('a');
+            mapA.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
+            mapA.target = '_blank';
+            mapA.rel = 'noopener noreferrer';
+            mapA.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition';
+            mapA.textContent = '🗺 Googleマップで開く';
+
+            const dirA = document.createElement('a');
+            dirA.href = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
+            dirA.target = '_blank';
+            dirA.rel = 'noopener noreferrer';
+            dirA.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition';
+            dirA.textContent = '🚗 経路案内';
+
+            linksRow.appendChild(mapA);
+            linksRow.appendChild(dirA);
+          } else {
+            const noLoc = document.createElement('span');
+            noLoc.className = 'text-[11px] text-slate-400';
+            noLoc.textContent = '※ 位置情報なし';
+            linksRow.appendChild(noLoc);
+          }
+
+          body.appendChild(linksRow);
+          card.appendChild(body);
+          container.appendChild(card);
+        });
+      }
+
+      function openPhotoModal(place) {
+        document.getElementById('photoModalTitle').textContent = (place.label || 'お宅の写真') + '（' + formatJapaneseDate(place.date) + '）';
+        document.getElementById('photoModalImg').src = place.photo || '';
+        const mapLink = document.getElementById('photoModalMapLink');
+        if (typeof place.lat === 'number' && typeof place.lng === 'number' && !isNaN(place.lat) && !isNaN(place.lng)) {
+          mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place.lat.toFixed(6) + ',' + place.lng.toFixed(6));
+          mapLink.classList.remove('hidden');
+        } else {
+          mapLink.classList.add('hidden');
+        }
+        document.getElementById('photoModal').classList.remove('hidden');
+      }
+
+      function openDeletePlaceModal(place) {
+        pendingDeleteDate = null;
+        pendingDeletePlaceId = place.id;
+        document.getElementById('deleteModalText').textContent =
+          '「' + (place.label || formatJapaneseDate(place.date)) + '」のお宅データを削除してもよろしいですか？';
+        document.getElementById('deleteModal').classList.remove('hidden');
+      }
+
+      function exportPlacesCsv() {
+        if (places.length === 0) {
+          showToast('出力するお宅データがまだありません');
+          return;
+        }
+        const rows = [['訪問日', 'お名前・目印', '緯度', '経度', 'GoogleマップURL', 'メモ']];
+        places.forEach(function (p) {
+          const hasCoords = typeof p.lat === 'number' && typeof p.lng === 'number' && !isNaN(p.lat) && !isNaN(p.lng);
+          const url = hasCoords ? ('https://www.google.com/maps/search/?api=1&query=' + p.lat.toFixed(6) + ',' + p.lng.toFixed(6)) : '';
+          rows.push([
+            p.date || '',
+            p.label || '',
+            hasCoords ? p.lat.toFixed(6) : '',
+            hasCoords ? p.lng.toFixed(6) : '',
+            url,
+            p.memo || ''
+          ]);
+        });
+        const csvStr = '\uFEFF' + rows.map(function (row) {
+          return row.map(escapeCsvField).join(',');
+        }).join('\r\n');
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'nioigake_places_' + getTodayYMD().replace(/-/g, '') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('お宅マップCSVを出力しました（' + places.length + '件）');
+      }
+
+      // Main Tab switching
+      function switchMainTab(tabName) {
+        const tabs = ['list', 'places', 'monthly', 'chart', 'lecture'];
+        tabs.forEach(function (t) {
+          const btn = document.querySelector('[data-main-tab="' + t + '"]');
+          const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+          if (t === tabName) {
+            btn.classList.add('tab-active');
+            btn.classList.remove('text-slate-600');
+            view.classList.remove('hidden');
+          } else {
+            btn.classList.remove('tab-active');
+            btn.classList.add('text-slate-600');
+            view.classList.add('hidden');
+          }
+        });
+        if (tabName === 'chart') renderChart();
+      }
+
+      function refreshAll() {
+        renderCountdown();
+        renderSummaries();
+        renderRecordedDateSelect();
+        renderVisitList();
+        renderPlacesList();
+        renderMonthlySummary();
+        if (!document.getElementById('viewChart').classList.contains('hidden')) {
           renderChart();
         }
       }
 
-      function init() {
-        records = loadRecords();
-        countdownConfig = loadCountdownConfig();
+      // Wire events
+      function bindEvents() {
+        // Top card tabs
+        document.getElementById('topTabGuidelines').addEventListener('click', function () {
+          this.classList.add('subtab-active');
+          this.classList.remove('text-amber-900/80');
+          const other = document.getElementById('topTabSuccessor');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-amber-900/80');
+          document.getElementById('panelGuidelines').classList.remove('hidden');
+          document.getElementById('panelSuccessor').classList.add('hidden');
+        });
+        document.getElementById('topTabSuccessor').addEventListener('click', function () {
+          this.classList.add('subtab-active');
+          this.classList.remove('text-amber-900/80');
+          const other = document.getElementById('topTabGuidelines');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-amber-900/80');
+          document.getElementById('panelSuccessor').classList.remove('hidden');
+          document.getElementById('panelGuidelines').classList.add('hidden');
+        });
+
+        // Quote rotation
+        document.getElementById('nextQuoteBtn').addEventListener('click', function () {
+          currentQuoteIndex = (currentQuoteIndex + 1) % DAILY_QUOTES.length;
+          renderQuote();
+        });
+
+        // Jump to lecture tab
+        document.getElementById('jumpToLectureTabBtn').addEventListener('click', function () {
+          switchMainTab('lecture');
+          document.getElementById('tabLecture').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Detail modal
+        document.getElementById('openDetailModalBtn').addEventListener('click', function () {
+          document.getElementById('detailModal').classList.remove('hidden');
+        });
+        ['closeDetailModalBtn', 'closeDetailModalBtn2'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            document.getElementById('detailModal').classList.add('hidden');
+          });
+        });
+        document.getElementById('modalToLectureBtn').addEventListener('click', function () {
+          document.getElementById('detailModal').classList.add('hidden');
+          switchMainTab('lecture');
+          document.getElementById('tabLecture').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
 
         // Countdown settings modal
-        function openCountdownModal() {
-          document.getElementById('cd-start-date').value = countdownConfig.startDate;
-          document.getElementById('cd-target-date').value = countdownConfig.targetDate;
-          const modal = document.getElementById('countdown-modal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        }
-        function closeCountdownModal() {
-          const modal = document.getElementById('countdown-modal');
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
-        document.getElementById('btn-countdown-settings').addEventListener('click', openCountdownModal);
-        document.getElementById('countdown-modal-close').addEventListener('click', closeCountdownModal);
-        document.getElementById('countdown-cancel').addEventListener('click', closeCountdownModal);
-        document.getElementById('btn-calc-1000').addEventListener('click', () => {
-          const startVal = document.getElementById('cd-start-date').value;
-          if (!startVal) return;
-          document.getElementById('cd-target-date').value = addDaysISO(startVal, 1000);
+        document.getElementById('openCountdownSettingsBtn').addEventListener('click', function () {
+          document.getElementById('settingStartDate').value = settings.startDate;
+          document.getElementById('settingTargetDate').value = settings.targetDate;
+          document.getElementById('countdownModal').classList.remove('hidden');
         });
-        document.getElementById('countdown-form').addEventListener('submit', e => {
-          e.preventDefault();
-          const startVal = document.getElementById('cd-start-date').value;
-          const targetVal = document.getElementById('cd-target-date').value;
-          if (!startVal || !targetVal || targetVal <= startVal) {
-            showToast('目標日は開始日より後の日付にしてください');
+        ['closeCountdownModalBtn', 'cancelCountdownBtn'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            document.getElementById('countdownModal').classList.add('hidden');
+          });
+        });
+        document.getElementById('presetAuto1000Btn').addEventListener('click', function () {
+          const s = parseYMD(document.getElementById('settingStartDate').value || DEFAULT_START);
+          const t = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1000);
+          document.getElementById('settingTargetDate').value = formatDateYMD(t);
+        });
+        document.getElementById('presetOfficialBtn').addEventListener('click', function () {
+          document.getElementById('settingStartDate').value = DEFAULT_START;
+          document.getElementById('settingTargetDate').value = DEFAULT_TARGET;
+        });
+        document.getElementById('saveCountdownBtn').addEventListener('click', function () {
+          const sVal = document.getElementById('settingStartDate').value;
+          const tVal = document.getElementById('settingTargetDate').value;
+          if (!sVal || !tVal) {
+            showToast('開始日と目標日を入力してください');
             return;
           }
-          countdownConfig = { startDate: startVal, targetDate: targetVal };
-          saveCountdownConfig();
-          closeCountdownModal();
+          settings.startDate = sVal;
+          settings.targetDate = tVal;
+          saveSettings();
           renderCountdown();
-          showToast('3年千日の目標日を設定しました');
+          document.getElementById('countdownModal').classList.add('hidden');
+          showToast('カウントダウン目標日を更新しました');
         });
 
-        // Toggle 3 slogans detailed explanation
-        const sloganToggleBtn = document.getElementById('btn-toggle-slogans');
-        if (sloganToggleBtn) {
-          sloganToggleBtn.addEventListener('click', () => {
-            const expanded = sloganToggleBtn.getAttribute('aria-expanded') === 'true';
-            const next = !expanded;
-            sloganToggleBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
-            document.getElementById('slogan-toggle-text').textContent = next ? '解説を閉じる' : '詳しい解説を見る';
-            document.getElementById('slogan-toggle-icon').classList.toggle('rotate-180', next);
-            document.querySelectorAll('.slogan-detail').forEach(el => {
-              el.classList.toggle('hidden', !next);
-            });
+        // Entry form controls
+        document.getElementById('toggleEditModeBtn').addEventListener('click', function () {
+          setEditMode(!isEditMode);
+        });
+        document.getElementById('cancelEditBtn').addEventListener('click', function () {
+          setEditMode(false);
+        });
+        document.getElementById('recordedDateSelect').addEventListener('change', function () {
+          if (this.value) loadDateIntoForm(this.value);
+        });
+        document.getElementById('visitDate').addEventListener('change', function () {
+          if (isEditMode && this.value) {
+            loadDateIntoForm(this.value);
+          }
+        });
+        document.getElementById('countMinusBtn').addEventListener('click', function () {
+          const inp = document.getElementById('visitCount');
+          const v = Math.max(0, (parseInt(inp.value, 10) || 0) - 1);
+          inp.value = v;
+        });
+        document.getElementById('countPlusBtn').addEventListener('click', function () {
+          const inp = document.getElementById('visitCount');
+          const v = Math.min(999, (parseInt(inp.value, 10) || 0) + 1);
+          inp.value = v;
+        });
+        document.querySelectorAll('.quick-count-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const add = parseInt(this.getAttribute('data-quick-add'), 10) || 0;
+            const inp = document.getElementById('visitCount');
+            inp.value = Math.min(999, (parseInt(inp.value, 10) || 0) + add);
           });
-        }
-        const todayISO = toLocalISO(new Date());
-        document.getElementById('input-date').value = todayISO;
+        });
+        document.getElementById('visitMemo').addEventListener('input', updateMemoCharCount);
 
-        // Form submission
-        document.getElementById('visit-form').addEventListener('submit', e => {
-          e.preventDefault();
-          const dateVal = document.getElementById('input-date').value;
-          const countVal = parseInt(document.getElementById('input-count').value, 10);
-          const memoVal = document.getElementById('input-memo').value.trim();
-          const isAddMode = formMode === 'add' && document.getElementById('input-mode-add').checked;
-
-          if (!dateVal || isNaN(countVal) || countVal < 0) {
-            showToast('日付と件数を正しく入力してください');
+        // Save record
+        document.getElementById('saveRecordBtn').addEventListener('click', function () {
+          const ymd = document.getElementById('visitDate').value;
+          if (!ymd) {
+            showToast('日付を選択してください');
             return;
           }
+          const inputCount = Math.max(0, parseInt(document.getElementById('visitCount').value, 10) || 0);
+          const inputMemo = document.getElementById('visitMemo').value.trim();
+          const shiori = document.getElementById('checkShiori').checked;
+          const zange = document.getElementById('checkZange').checked;
+          const existing = records[ymd];
 
-          const existingIdx = records.findIndex(r => r.date === dateVal);
-          if (existingIdx >= 0) {
-            const cur = records[existingIdx];
-            if (isAddMode) {
-              cur.count += countVal;
-              if (memoVal) {
-                cur.memo = cur.memo ? `${cur.memo}\n${memoVal}` : memoVal;
-              }
-              showToast(`${formatJapaneseDate(dateVal)} に +${countVal}件 を加算しました（計 ${cur.count}件）`);
-            } else {
-              const prev = cur.count;
-              cur.count = countVal;
-              cur.memo = memoVal;
-              showToast(`${formatJapaneseDate(dateVal)} を ${prev}件 → ${countVal}件 に訂正しました`);
-            }
+          if (isEditMode || !document.getElementById('sameDayAdd').checked || !existing) {
+            records[ymd] = {
+              count: inputCount,
+              memo: inputMemo,
+              shiori: shiori,
+              zange: zange
+            };
           } else {
-            records.push({ date: dateVal, count: countVal, memo: memoVal });
-            showToast(`${formatJapaneseDate(dateVal)} に ${countVal}件 を記録しました`);
+            const combinedMemo = [existing.memo, inputMemo].filter(Boolean).join('\n');
+            records[ymd] = {
+              count: (Number(existing.count) || 0) + inputCount,
+              memo: combinedMemo.slice(0, 2000),
+              shiori: Boolean(existing.shiori) || shiori,
+              zange: Boolean(existing.zange) || zange
+            };
           }
 
-          if (formMode === 'add') {
-            document.getElementById('input-memo').value = '';
-            const countEl = document.getElementById('memo-char-count');
-            if (countEl) countEl.textContent = '0 / 2000文字';
+          saveData();
+          refreshAll();
+          if (isEditMode) {
+            showToast(formatJapaneseDate(ymd) + 'の記録を訂正しました');
+            setEditMode(false);
+          } else {
+            showToast(formatJapaneseDate(ymd) + 'を ' + records[ymd].count + '件 で記録しました');
+            document.getElementById('visitCount').value = 1;
+            document.getElementById('visitMemo').value = '';
+            updateMemoCharCount();
           }
-          saveRecords();
-          render();
         });
 
-        // Mode switcher (Add vs Correct)
-        document.getElementById('mode-btn-add').addEventListener('click', () => setFormMode('add'));
-        document.getElementById('mode-btn-correct').addEventListener('click', () => setFormMode('correct'));
+        // Search
+        document.getElementById('searchMemoInput').addEventListener('input', renderVisitList);
 
-        // Quick select recorded date in correction mode
-        document.getElementById('select-recorded-date').addEventListener('change', e => {
-          const val = e.target.value;
-          if (!val) return;
-          document.getElementById('input-date').value = val;
-          loadSelectedDateForCorrection();
-          updateSelectedDateHint();
-        });
-
-        // Date change hint & correction load
-        document.getElementById('input-date').addEventListener('change', () => {
-          loadSelectedDateForCorrection();
-          updateSelectedDateHint();
-          const sel = document.getElementById('select-recorded-date');
-          if (sel) sel.value = records.some(r => r.date === document.getElementById('input-date').value)
-            ? document.getElementById('input-date').value
-            : '';
-        });
-
-        // Plus / minus buttons
-        document.getElementById('btn-minus-1').addEventListener('click', () => {
-          const el = document.getElementById('input-count');
-          const v = Math.max(0, (parseInt(el.value, 10) || 0) - 1);
-          el.value = v;
-        });
-
-        document.getElementById('btn-plus-1').addEventListener('click', () => {
-          const el = document.getElementById('input-count');
-          const v = Math.min(9999, (parseInt(el.value, 10) || 0) + 1);
-          el.value = v;
-        });
-
-        // Quick count buttons
-        document.querySelectorAll('.quick-count-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const add = parseInt(btn.getAttribute('data-quick'), 10) || 0;
-            const el = document.getElementById('input-count');
-            const v = Math.min(9999, (parseInt(el.value, 10) || 0) + add);
-            el.value = v;
+        // Bottom tabs
+        document.querySelectorAll('[data-main-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchMainTab(this.getAttribute('data-main-tab'));
           });
         });
-
-        // Tabs
-        document.getElementById('tab-list').addEventListener('click', () => switchTab('list'));
-        document.getElementById('tab-monthly').addEventListener('click', () => switchTab('monthly'));
-        document.getElementById('tab-chart').addEventListener('click', () => switchTab('chart'));
-
-        // Memo character counter
-        function updateMemoCharCount() {
-          const memoEl = document.getElementById('input-memo');
-          const countEl = document.getElementById('memo-char-count');
-          if (memoEl && countEl) {
-            countEl.textContent = `${memoEl.value.length} / 2000文字`;
-          }
-        }
-        document.getElementById('input-memo').addEventListener('input', updateMemoCharCount);
-
-        // Filter & Search
-        document.getElementById('filter-period').addEventListener('change', render);
-        document.getElementById('filter-search').addEventListener('input', render);
 
         // Chart mode toggle
-        document.getElementById('chart-mode-daily').addEventListener('click', () => {
+        document.getElementById('chartModeDaily').addEventListener('click', function () {
           chartMode = 'daily';
-          document.getElementById('chart-mode-daily').className = 'px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer';
-          document.getElementById('chart-mode-monthly').className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('chartModeMonthly');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
           renderChart();
         });
-
-        document.getElementById('chart-mode-monthly').addEventListener('click', () => {
+        document.getElementById('chartModeMonthly').addEventListener('click', function () {
           chartMode = 'monthly';
-          document.getElementById('chart-mode-monthly').className = 'px-3 py-1 rounded-md bg-white text-[#1E3A5F] shadow-sm transition cursor-pointer';
-          document.getElementById('chart-mode-daily').className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('chartModeDaily');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
           renderChart();
         });
 
-        let activeMemoDate = null;
-
-        function openEditModal(target) {
-          document.getElementById('edit-original-date').value = target.date;
-          document.getElementById('edit-date').value = target.date;
-          document.getElementById('edit-count').value = target.count;
-          document.getElementById('edit-memo').value = target.memo || '';
-          const modal = document.getElementById('edit-modal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        }
-
-        function openMemoModal(target) {
-          activeMemoDate = target.date;
-          document.getElementById('memo-modal-meta').textContent = `${formatJapaneseDate(target.date)} ・ 訪問 ${target.count}件`;
-          document.getElementById('memo-modal-body').textContent = target.memo || '';
-          const modal = document.getElementById('memo-modal');
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        }
-
-        function closeMemoModal() {
-          const modal = document.getElementById('memo-modal');
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-          activeMemoDate = null;
-        }
-
-        document.getElementById('memo-modal-close').addEventListener('click', closeMemoModal);
-        document.getElementById('memo-modal-ok').addEventListener('click', closeMemoModal);
-        document.getElementById('memo-modal-edit').addEventListener('click', () => {
-          const d = activeMemoDate;
-          closeMemoModal();
-          const target = records.find(r => r.date === d);
-          if (target) openEditModal(target);
+        // Lecture font size toggle
+        document.getElementById('fontNormalBtn').addEventListener('click', function () {
+          document.getElementById('lectureBody').classList.remove('lecture-large');
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('fontLargeBtn');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
+        });
+        document.getElementById('fontLargeBtn').addEventListener('click', function () {
+          document.getElementById('lectureBody').classList.add('lecture-large');
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('fontNormalBtn');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
         });
 
-        // Table delegated actions (View Memo / Edit / Delete)
-        document.getElementById('records-tbody').addEventListener('click', e => {
-          const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.getAttribute('data-action');
-          const dateVal = btn.getAttribute('data-date');
-          const target = records.find(r => r.date === dateVal);
-          if (!target) return;
+        // Memo modal
+        ['closeMemoModalBtn', 'closeMemoModalBtn2'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            document.getElementById('memoModal').classList.add('hidden');
+          });
+        });
+        document.getElementById('memoModalEditBtn').addEventListener('click', function () {
+          document.getElementById('memoModal').classList.add('hidden');
+          if (currentMemoModalDate) setEditMode(true, currentMemoModalDate);
+        });
 
-          if (action === 'view-memo') {
-            openMemoModal(target);
-          } else if (action === 'edit') {
-            openEditModal(target);
-          } else if (action === 'delete') {
-            openConfirmModal(
-              '記録を削除しますか？',
-              `${formatJapaneseDate(target.date)}（${target.count}件）の記録を削除します。`,
-              '削除する',
-              () => {
-                records = records.filter(r => r.date !== dateVal);
-                saveRecords();
-                render();
-                showToast('記録を削除しました');
-              }
-            );
+        // Delete modal
+        document.getElementById('cancelDeleteBtn').addEventListener('click', function () {
+          document.getElementById('deleteModal').classList.add('hidden');
+          pendingDeleteDate = null;
+          pendingDeletePlaceId = null;
+        });
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+          if (pendingDeleteDate && records[pendingDeleteDate]) {
+            delete records[pendingDeleteDate];
+            saveData();
+            refreshAll();
+            showToast('記録を削除しました');
+          } else if (pendingDeletePlaceId) {
+            places = places.filter(function (p) { return p.id !== pendingDeletePlaceId; });
+            savePlaces();
+            renderPlacesList();
+            showToast('お宅データを削除しました');
           }
+          document.getElementById('deleteModal').classList.add('hidden');
+          pendingDeleteDate = null;
+          pendingDeletePlaceId = null;
         });
 
-        // Edit Modal handlers
-        function closeEditModal() {
-          const modal = document.getElementById('edit-modal');
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
-        document.getElementById('edit-modal-close').addEventListener('click', closeEditModal);
-        document.getElementById('edit-cancel').addEventListener('click', closeEditModal);
-
-        document.getElementById('edit-form').addEventListener('submit', e => {
-          e.preventDefault();
-          const origDate = document.getElementById('edit-original-date').value;
-          const newDate = document.getElementById('edit-date').value;
-          const newCount = Math.max(0, parseInt(document.getElementById('edit-count').value, 10) || 0);
-          const newMemo = document.getElementById('edit-memo').value.trim();
-
-          records = records.filter(r => r.date !== origDate);
-          const existingNew = records.find(r => r.date === newDate);
-          if (existingNew) {
-            existingNew.count = newCount;
-            existingNew.memo = newMemo;
-          } else {
-            records.push({ date: newDate, count: newCount, memo: newMemo });
-          }
-          saveRecords();
-          closeEditModal();
-          render();
-          showToast('記録を更新しました');
+        // Places (photo + Google Maps) events
+        document.getElementById('jumpToPlacesBtn').addEventListener('click', function () {
+          switchMainTab('places');
+          document.getElementById('tabPlaces').scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
 
-        // Confirm Modal handlers
-        document.getElementById('confirm-cancel').addEventListener('click', closeConfirmModal);
-        document.getElementById('confirm-ok').addEventListener('click', () => {
-          const fn = pendingConfirmAction;
-          closeConfirmModal();
-          if (typeof fn === 'function') fn();
-        });
-
-        // Export / Import
-        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-        document.getElementById('btn-import-trigger').addEventListener('click', () => {
-          document.getElementById('input-import-file').click();
-        });
-        document.getElementById('input-import-file').addEventListener('change', e => {
+        document.getElementById('placePhotoInput').addEventListener('change', async function (e) {
           const file = e.target.files && e.target.files[0];
-          if (file) handleImportFile(file);
+          if (!file) return;
+          const wrap = document.getElementById('placePhotoPreviewWrap');
+          const statusEl = document.getElementById('placeGpsStatus');
+          const previewImg = document.getElementById('placePhotoPreview');
+          wrap.classList.remove('hidden');
+          statusEl.textContent = '写真から位置情報（GPS）を読み取り中...';
+          statusEl.className = 'text-xs font-semibold text-slate-600';
+
+          const gps = await extractGpsFromFile(file);
+          pendingPhotoDataUrl = await compressPhotoFile(file);
+
+          if (pendingPhotoDataUrl) {
+            previewImg.src = pendingPhotoDataUrl;
+            previewImg.classList.remove('hidden');
+          } else {
+            previewImg.classList.add('hidden');
+          }
+
+          if (gps) {
+            document.getElementById('placeLat').value = gps.lat.toFixed(6);
+            document.getElementById('placeLng').value = gps.lng.toFixed(6);
+            statusEl.textContent = '✅ 写真から撮影場所（GPS）を特定しました！';
+            statusEl.className = 'text-xs font-bold text-emerald-700';
+            updatePlacePreviewMapLink();
+          } else {
+            statusEl.textContent = '⚠ 写真に位置情報が入っていませんでした。現地にいる場合は「📍 現在地を取得」を押してください。';
+            statusEl.className = 'text-xs font-semibold text-amber-800';
+            updatePlacePreviewMapLink();
+          }
           e.target.value = '';
         });
 
-        // Clear all
-        document.getElementById('btn-clear-all').addEventListener('click', () => {
-          if (records.length === 0) {
-            showToast('削除するデータがありません');
+        document.getElementById('getCurrentLocationBtn').addEventListener('click', function () {
+          if (!navigator.geolocation) {
+            showToast('このブラウザでは現在地取得に対応していません');
             return;
           }
-          openConfirmModal(
-            'すべてのデータを削除しますか？',
-            `現在保存されている ${records.length} 日分の記録がすべて消去されます。必要であれば先にCSV出力を行ってください。`,
-            'すべて削除',
-            () => {
-              records = [];
-              saveRecords();
-              render();
-              showToast('すべてのデータを削除しました');
-            }
+          const wrap = document.getElementById('placePhotoPreviewWrap');
+          const statusEl = document.getElementById('placeGpsStatus');
+          wrap.classList.remove('hidden');
+          statusEl.textContent = '📍 現在地を取得しています...';
+          statusEl.className = 'text-xs font-semibold text-slate-600';
+
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              document.getElementById('placeLat').value = pos.coords.latitude.toFixed(6);
+              document.getElementById('placeLng').value = pos.coords.longitude.toFixed(6);
+              statusEl.textContent = '✅ 現在地を取得しました！';
+              statusEl.className = 'text-xs font-bold text-emerald-700';
+              updatePlacePreviewMapLink();
+              showToast('現在地を取得しました');
+            },
+            function () {
+              statusEl.textContent = '⚠ 現在地を取得できませんでした。スマホの位置情報設定をご確認ください。';
+              statusEl.className = 'text-xs font-semibold text-amber-800';
+              showToast('現在地の取得が許可されていないか失敗しました');
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
           );
         });
 
-        render();
+        document.getElementById('clearPlacePhotoBtn').addEventListener('click', function () {
+          pendingPhotoDataUrl = '';
+          document.getElementById('placePhotoPreview').src = '';
+          document.getElementById('placePhotoPreview').classList.add('hidden');
+          document.getElementById('placePhotoPreviewWrap').classList.add('hidden');
+          document.getElementById('placeLat').value = '';
+          document.getElementById('placeLng').value = '';
+          updatePlacePreviewMapLink();
+        });
+
+        ['placeLat', 'placeLng'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', updatePlacePreviewMapLink);
+        });
+
+        document.getElementById('savePlaceBtn').addEventListener('click', function () {
+          const dateVal = document.getElementById('placeDate').value || getTodayYMD();
+          const labelVal = document.getElementById('placeLabel').value.trim();
+          const memoVal = document.getElementById('placeMemo').value.trim();
+          const latNum = parseFloat(document.getElementById('placeLat').value);
+          const lngNum = parseFloat(document.getElementById('placeLng').value);
+          const hasCoords = !isNaN(latNum) && !isNaN(lngNum);
+
+          if (!labelVal && !memoVal && !pendingPhotoDataUrl && !hasCoords) {
+            showToast('写真・位置情報・お名前メモのいずれかを入力してください');
+            return;
+          }
+
+          places.unshift({
+            id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            date: dateVal,
+            label: labelVal || (hasCoords ? '訪問先のお宅' : 'メモ'),
+            memo: memoVal,
+            lat: hasCoords ? latNum : null,
+            lng: hasCoords ? lngNum : null,
+            photo: pendingPhotoDataUrl || ''
+          });
+
+          if (savePlaces()) {
+            renderPlacesList();
+            pendingPhotoDataUrl = '';
+            document.getElementById('placeLabel').value = '';
+            document.getElementById('placeMemo').value = '';
+            document.getElementById('placeLat').value = '';
+            document.getElementById('placeLng').value = '';
+            document.getElementById('placePhotoPreview').src = '';
+            document.getElementById('placePhotoPreview').classList.add('hidden');
+            document.getElementById('placePhotoPreviewWrap').classList.add('hidden');
+            updatePlacePreviewMapLink();
+            showToast('お宅を地図付きで登録しました');
+          }
+        });
+
+        document.getElementById('searchPlacesInput').addEventListener('input', renderPlacesList);
+        document.getElementById('exportPlacesCsvBtn').addEventListener('click', exportPlacesCsv);
+
+        ['closePhotoModalBtn', 'closePhotoModalBtn2'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            document.getElementById('photoModal').classList.add('hidden');
+          });
+        });
+
+        // CSV buttons
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+        document.getElementById('importCsvBtn').addEventListener('click', function () {
+          document.getElementById('importCsvInput').click();
+        });
+        document.getElementById('importCsvInput').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            importCsvText(String(reader.result || ''));
+          };
+          reader.readAsText(file, 'UTF-8');
+          e.target.value = '';
+        });
       }
 
-      document.addEventListener('DOMContentLoaded', init);
+      // Initialize
+      function init() {
+        const todayYMD = getTodayYMD();
+        document.getElementById('todayHeaderDate').textContent = '本日 ' + formatJapaneseDate(todayYMD);
+        document.getElementById('visitDate').value = todayYMD;
+        document.getElementById('placeDate').value = todayYMD;
+
+        // Pick daily quote based on date
+        const now = new Date();
+        const dayIndex = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+        currentQuoteIndex = Math.abs(dayIndex) % DAILY_QUOTES.length;
+
+        loadData();
+        const todayRec = records[todayYMD];
+        if (todayRec) {
+          document.getElementById('checkShiori').checked = Boolean(todayRec.shiori);
+          document.getElementById('checkZange').checked = Boolean(todayRec.zange);
+        }
+
+        bindEvents();
+        renderQuote();
+        refreshAll();
+      }
+
+      init();
     })();
   </script>
 </body>
