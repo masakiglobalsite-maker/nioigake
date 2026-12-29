@@ -38,6 +38,22 @@
       font-size: 1.08rem;
       line-height: 1.95;
     }
+    .shiori-body ruby {
+      ruby-position: over;
+    }
+    .shiori-body rt {
+      font-size: 0.62em;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .shiori-body.hide-ruby rt {
+      display: none;
+    }
+    .shiori-large p,
+    .shiori-large li {
+      font-size: 1.12rem;
+      line-height: 2.3;
+    }
     .toast-enter {
       animation: toastSlide 0.25s ease-out forwards;
     }
@@ -81,10 +97,16 @@
             第6代会長の思い
           </button>
         </div>
-        <button id="openDetailModalBtn" type="button"
-          class="text-xs font-semibold text-[#1e3a5f] hover:underline px-2 py-1 rounded-md hover:bg-amber-100/60 transition">
-          詳しい解説を見る →
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="openShioriTopBtn" type="button"
+            class="inline-flex items-center gap-1 text-xs font-bold text-white bg-amber-700 hover:bg-amber-800 active:bg-amber-900 px-2.5 py-1.5 rounded-lg shadow-sm transition">
+            📖 信者のしおり
+          </button>
+          <button id="openDetailModalBtn" type="button"
+            class="text-xs font-semibold text-[#1e3a5f] hover:underline px-2 py-1 rounded-md hover:bg-amber-100/60 transition">
+            詳しい解説を見る →
+          </button>
+        </div>
       </div>
 
       <!-- Panel 1: Three Guidelines -->
@@ -130,7 +152,11 @@
             <p class="text-slate-700 text-xs leading-relaxed">教えの理を心に収め、真心を携えて部内一丸となり新たな門出を迎える。</p>
           </div>
         </div>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="jumpToShioriBtn" type="button"
+            class="text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 px-3 py-1.5 rounded-lg transition">
+            📖 信者のしおりを開く →
+          </button>
           <button id="jumpToLectureTabBtn" type="button"
             class="text-xs font-semibold text-white bg-[#1e3a5f] hover:bg-[#2c5282] px-3 py-1.5 rounded-lg transition">
             講話の全文をじっくり読む →
@@ -303,12 +329,13 @@
 
     <!-- Bottom Navigation Tabs -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
-      <div class="grid grid-cols-5 border-b border-slate-200 bg-slate-50 text-[11px] sm:text-sm font-bold">
+      <div class="grid grid-cols-3 sm:grid-cols-6 border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold">
         <button id="tabList" type="button" data-main-tab="list" class="tab-active py-3 px-1 text-center transition">訪問一覧</button>
         <button id="tabPlaces" type="button" data-main-tab="places" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">お宅マップ</button>
         <button id="tabMonthly" type="button" data-main-tab="monthly" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">月別集計</button>
         <button id="tabChart" type="button" data-main-tab="chart" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">グラフ推移</button>
         <button id="tabLecture" type="button" data-main-tab="lecture" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">若先生の思い</button>
+        <button id="tabShiori" type="button" data-main-tab="shiori" class="py-3 px-1 text-center text-slate-600 hover:text-slate-900 transition">信者のしおり</button>
       </div>
 
       <!-- Tab Panel: Visit List -->
@@ -534,6 +561,160 @@
             <h4 class="text-base font-bold text-[#1e3a5f] border-l-4 border-amber-500 pl-2.5">5. 目標参拝者数「1,000名」と感謝の思い</h4>
             <p>奉告祭当日の目標参拝者数を<strong>1,000名</strong>と掲げさせていただきました。長年の事情の道中を歩む中でも、家族、大教会在勤の皆さん、部内教会の皆さん、たくさんの信者さん方に温かく育てていただき、24歳で後継者に認定いただきました。教会本部での約5年間の青年づとめでも、真柱様、奥様、大亮様、恵様の変わらぬ親の温かさに包まれて、この度3年後に奉告祭を迎えられることになりました。</p>
             <p>これは決して当たり前のことではありません。だからこそ、親の理を受けて務められるこの奉告祭、大教会部内一丸となって向かっていきたいのです。久しく大教会にお参拝できていない方、まだ一度もお参拝をしたことがない方など、あの人もこの人もお誘いいただき、ただ当日のお誘いだけでなく、教えの理を少しでも心に収めて、それぞれの真心を携えてお集まりいただきたいと願っております。その取り組みは、きっとそれぞれの教会のこれからにとっての自力、未来への礎となるものと信じます。</p>
+          </section>
+        </article>
+      </div>
+      <!-- Tab Panel: 信者のしおり -->
+      <div id="viewShiori" class="hidden p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <p class="text-xs font-bold text-amber-700">毎日拝読（一五〜三二頁）</p>
+            <h3 class="text-base sm:text-lg font-bold text-[#1e3a5f]">信者のしおり</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="shioriRubyToggleBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200/80 text-xs font-semibold transition">
+              ふりがな：表示
+            </button>
+            <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 text-xs font-semibold">
+              <button id="shioriFontNormalBtn" type="button" class="subtab-active px-2.5 py-1 rounded-md">標準</button>
+              <button id="shioriFontLargeBtn" type="button" class="px-2.5 py-1 rounded-md text-slate-600">大きめ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Jump Links -->
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <a href="#shiori-sec-1" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-medium">1. 親神様の御守護</a>
+          <a href="#shiori-sec-2" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-medium">2. かしもの・かりもの</a>
+          <a href="#shiori-sec-3" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-medium">3. 八つのほこり</a>
+          <a href="#shiori-sec-4" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-medium">4. 誠真実</a>
+        </div>
+
+        <article id="shioriBody" class="shiori-body space-y-7 text-[15px] text-slate-800 leading-[2.2]">
+          <!-- Section 1: 親神様の御守護 -->
+          <section id="shiori-sec-1" class="space-y-3">
+            <div class="flex items-center justify-between border-l-4 border-amber-500 pl-2.5">
+              <h4 class="text-base font-bold text-[#1e3a5f]">親神様の御守護</h4>
+              <span class="text-[11px] font-medium text-slate-400">一五〜一九頁</span>
+            </div>
+            <p><ruby>私達<rt>わたしたち</rt></ruby>の<ruby>親神様<rt>おやがみさま</rt></ruby>は、<ruby>天理王命様<rt>てんりおうのみことさま</rt></ruby>と<ruby>申<rt>もう</rt></ruby>し<ruby>上<rt>あ</rt></ruby>げます。もんかたもないところから<ruby>人間世界<rt>にんげんせかい</rt></ruby>をおつくり<ruby>下<rt>くだ</rt></ruby>された<ruby>元<rt>もと</rt></ruby>の<ruby>神様<rt>かみさま</rt></ruby><ruby>実<rt>じつ</rt></ruby>の<ruby>神様<rt>かみさま</rt></ruby>です。<ruby>親神様<rt>おやがみさま</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>の<ruby>御理<rt>おんり</rt></ruby>に、それ／＼<ruby>神名<rt>かみな</rt></ruby>をおつけ<ruby>下<rt>くだ</rt></ruby>されてあります。</p>
+
+            <div class="space-y-2.5">
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">くにとこたちのみこと</p>
+                <p><ruby>天<rt>てん</rt></ruby>では「<ruby>月様<rt>つきさま</rt></ruby>」とお<ruby>現<rt>あらわ</rt></ruby>れ<ruby>下<rt>くだ</rt></ruby>され、<ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>眼<rt>め</rt></ruby>うるおい」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>水<rt>みず</rt></ruby>」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">をもたりのみこと</p>
+                <p><ruby>天<rt>てん</rt></ruby>では「<ruby>日様<rt>ひさま</rt></ruby>」とお<ruby>現<rt>あらわ</rt></ruby>れ<ruby>下<rt>くだ</rt></ruby>され、<ruby>人間<rt>にんげん</rt></ruby>の<ruby>身<rt>み</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>温<rt>ぬく</rt></ruby>み」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>火<rt>ひ</rt></ruby>」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">くにさづちのみこと</p>
+                <p><ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>女一<rt>おんないち</rt></ruby>の<ruby>道具<rt>どうぐ</rt></ruby>、<ruby>皮<rt>かわ</rt></ruby>つなぎ」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>金銭<rt>きんせん</rt></ruby>、<ruby>縁談<rt>えんだん</rt></ruby>、よろずつなぎ」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]"><ruby>月<rt>つき</rt></ruby>よみのみこと</p>
+                <p><ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>男一<rt>おとこいち</rt></ruby>の<ruby>道具<rt>どうぐ</rt></ruby>、<ruby>骨<rt>ほね</rt></ruby>つっぱり」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>立毛草木<rt>りゅうけいくさき</rt></ruby>、よろずつっぱり、<ruby>地上<rt>ちじょう</rt></ruby>より<ruby>自<rt>おの</rt></ruby>ずから<ruby>立<rt>た</rt></ruby>っているもの」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">くもよみのみこと</p>
+                <p><ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>飲<rt>の</rt></ruby>み<ruby>食<rt>く</rt></ruby>い<ruby>出<rt>で</rt></ruby><ruby>入<rt>い</rt></ruby>り」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>水気<rt>すいき</rt></ruby><ruby>上<rt>あ</rt></ruby>げ<ruby>下<rt>さ</rt></ruby>げ」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">かしこねのみこと</p>
+                <p><ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>「<ruby>息吹<rt>いきふ</rt></ruby>き<ruby>分<rt>わ</rt></ruby>け」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>風<rt>かぜ</rt></ruby><ruby>一切<rt>いっさい</rt></ruby>」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">たいしよく<ruby>天<rt>てん</rt></ruby>のみこと</p>
+                <p><ruby>出産<rt>しゅっさん</rt></ruby>の<ruby>時<rt>とき</rt></ruby>、「<ruby>親<rt>おや</rt></ruby>と<ruby>子<rt>こ</rt></ruby>との<ruby>胎縁<rt>たいえん</rt></ruby>をお<ruby>切<rt>き</rt></ruby>り<ruby>下<rt>くだ</rt></ruby>され」、<ruby>出直<rt>でなお</rt></ruby>しの<ruby>時<rt>とき</rt></ruby>「<ruby>息<rt>いき</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>きとる<ruby>世話<rt>せわ</rt></ruby>」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>種物<rt>たねもの</rt></ruby>の<ruby>芽<rt>め</rt></ruby>はらを<ruby>初<rt>はじ</rt></ruby>めその<ruby>他<rt>た</rt></ruby><ruby>切<rt>き</rt></ruby>ること<ruby>一切<rt>いっさい</rt></ruby>」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">をふとのべのみこと</p>
+                <p><ruby>出産<rt>しゅっさん</rt></ruby>の<ruby>時<rt>とき</rt></ruby>「<ruby>親<rt>おや</rt></ruby>の<ruby>胎内<rt>たいない</rt></ruby>より<ruby>子<rt>こ</rt></ruby>を<ruby>引出<rt>ひきだ</rt></ruby>す<ruby>世話<rt>せわ</rt></ruby>」、<ruby>世界<rt>せかい</rt></ruby>では「<ruby>立毛<rt>りゅうけい</rt></ruby>の<ruby>引出<rt>ひきだ</rt></ruby>しをはじめ、その<ruby>他<rt>た</rt></ruby><ruby>引出<rt>ひきだ</rt></ruby>し<ruby>一切<rt>いっさい</rt></ruby>」の<ruby>守護<rt>しゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+            </div>
+
+            <p>そこで、<ruby>人間生<rt>にんげんうま</rt></ruby>れる<ruby>時<rt>とき</rt></ruby>「たいしよく<ruby>天<rt>てん</rt></ruby>のみこと」は<ruby>親子<rt>おやこ</rt></ruby>の<ruby>胎縁<rt>たいえん</rt></ruby>を<ruby>切<rt>き</rt></ruby>る<ruby>御守護<rt>ごしゅご</rt></ruby>、「をふとのべのみこと」は<ruby>引出<rt>ひきだ</rt></ruby>しの<ruby>御守護<rt>ごしゅご</rt></ruby>、<ruby>生<rt>うま</rt></ruby>れた<ruby>後<rt>のち</rt></ruby>は、「くにさづちのみこと」は<ruby>元々通<rt>もと／＼どお</rt></ruby>りあとじまいの<ruby>御守護<rt>ごしゅご</rt></ruby>。この<ruby>御守護<rt>ごしゅご</rt></ruby>の<ruby>理<rt>り</rt></ruby>により<ruby>子<rt>こ</rt></ruby>を<ruby>生<rt>う</rt></ruby>まして<ruby>頂<rt>いただ</rt></ruby>く<ruby>事<rt>こと</rt></ruby>が<ruby>出来<rt>でき</rt></ruby>るので<ruby>御座<rt>ござ</rt></ruby>います。</p>
+
+            <div class="space-y-2.5">
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">いざなぎのみこと</p>
+                <p>「<ruby>男雛型<rt>おとこひながた</rt></ruby>、<ruby>種<rt>たね</rt></ruby>」の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/50 border border-amber-100 p-3 space-y-1">
+                <p class="font-bold text-[#1e3a5f]">いざなみのみこと</p>
+                <p>「<ruby>女雛型<rt>おんなひながた</rt></ruby>、<ruby>苗代<rt>なわしろ</rt></ruby>」の<ruby>理<rt>り</rt></ruby>。</p>
+              </div>
+            </div>
+
+            <p>このように<ruby>親神<rt>おやがみ</rt></ruby>、<ruby>天理王命様<rt>てんりおうのみことさま</rt></ruby>が<ruby>世界人間<rt>せかいにんげん</rt></ruby>を<ruby>始<rt>はじ</rt></ruby>め、<ruby>立毛草木<rt>りゅうけいくさき</rt></ruby>、その<ruby>他<rt>ほか</rt></ruby>よろず<ruby>一切<rt>いっさい</rt></ruby>を<ruby>御創造<rt>おはじめ</rt></ruby><ruby>下<rt>くだ</rt></ruby>され、<ruby>又日夜<rt>またにちや</rt></ruby>おやすみなく<ruby>御守護下<rt>ごしゅごくだ</rt></ruby>されますので<ruby>自由自在<rt>じゆうじざい</rt></ruby>が<ruby>叶<rt>かな</rt></ruby>うのでありまして、<ruby>天理王命様<rt>てんりおうのみことさま</rt></ruby>こそ<ruby>元<rt>もと</rt></ruby>の<ruby>神<rt>かみ</rt></ruby>、<ruby>実<rt>じつ</rt></ruby>の<ruby>神<rt>かみ</rt></ruby>にてあらせられるこの<ruby>世人間<rt>よにんげん</rt></ruby>の<ruby>親神様<rt>おやがみさま</rt></ruby>で<ruby>御座<rt>ござ</rt></ruby>います。</p>
+          </section>
+
+          <!-- Section 2: かしもの・かりもの -->
+          <section id="shiori-sec-2" class="space-y-3 pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between border-l-4 border-amber-500 pl-2.5">
+              <h4 class="text-base font-bold text-[#1e3a5f]">かしもの・かりもの</h4>
+              <span class="text-[11px] font-medium text-slate-400">一九〜二二頁</span>
+            </div>
+            <p><ruby>親神様<rt>おやがみさま</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>によって<ruby>人間<rt>にんげん</rt></ruby>は<ruby>生<rt>い</rt></ruby>き、はたらき、つとめさして<ruby>頂<rt>いただ</rt></ruby>けるのでございます。そこで<ruby>身<rt>み</rt></ruby>の<ruby>内<rt>うち</rt></ruby>は、<ruby>神<rt>かみ</rt></ruby>のかしもの、めい／＼はかりもの、と<ruby>仰<rt>おお</rt></ruby>せられます。<ruby>又<rt>また</rt></ruby>この<ruby>世元初<rt>よもとはじ</rt></ruby>まりの<ruby>時<rt>とき</rt></ruby>も、この<ruby>十全<rt>じゅうぜん</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>によりて、でけたち<ruby>来<rt>き</rt></ruby>ました<ruby>故<rt>ゆえ</rt></ruby>に、その<ruby>証拠<rt>しょうこ</rt></ruby>に、<ruby>人間<rt>にんげん</rt></ruby>には、<ruby>手足<rt>てあし</rt></ruby>とも<ruby>十本<rt>じっぽん</rt></ruby>の<ruby>指<rt>ゆび</rt></ruby>をつけておいたとの<ruby>仰<rt>おお</rt></ruby>せで<ruby>御座<rt>ござ</rt></ruby>います。</p>
+            <p>おやゆびは<ruby>月日様<rt>つきひさま</rt></ruby>のごとく、あと<ruby>八本<rt>はっぽん</rt></ruby>は、<ruby>八柱<rt>はしら</rt></ruby>の<ruby>道具衆<rt>どうぐしゅう</rt></ruby>のごとくで、<ruby>親指<rt>おやゆび</rt></ruby>があるので、あとの<ruby>指<rt>ゆび</rt></ruby>が<ruby>役<rt>やく</rt></ruby>に<ruby>立<rt>た</rt></ruby>つごとく、<ruby>月日様<rt>つきひさま</rt></ruby>が、<ruby>八柱<rt>はしら</rt></ruby>の<ruby>道具衆<rt>どうぐしゅう</rt></ruby>をおつかいになりまして、この<ruby>世<rt>よ</rt></ruby>をはじめ<ruby>下<rt>くだ</rt></ruby>され、いまにおいても<ruby>御守護<rt>ごしゅご</rt></ruby>をして<ruby>下<rt>くだ</rt></ruby>さるのやとお<ruby>聞<rt>き</rt></ruby>かせ<ruby>下<rt>くだ</rt></ruby>されています。</p>
+            <p>さすれば<ruby>親神天理王命様<rt>おやがみてんりおうのみことさま</rt></ruby>と<ruby>申<rt>もう</rt></ruby>しますのは、<ruby>我々<rt>われ／＼</rt></ruby>の<ruby>親神様<rt>おやがみさま</rt></ruby>で、<ruby>我々<rt>われ／＼</rt></ruby>の<ruby>身<rt>み</rt></ruby>の<ruby>内<rt>うち</rt></ruby>も<ruby>御支配下<rt>ごしはいくだ</rt></ruby>さること<ruby>故<rt>ゆえ</rt></ruby>、<ruby>世界<rt>せかい</rt></ruby>の<ruby>物<rt>もの</rt></ruby>、<ruby>皆親神様<rt>みなおやがみさま</rt></ruby>の<ruby>御支配<rt>ごしはい</rt></ruby>でございまして、<ruby>人間<rt>にんげん</rt></ruby>の<ruby>力<rt>ちから</rt></ruby>で<ruby>出来<rt>でき</rt></ruby>るものは一つもございません。<ruby>従<rt>したが</rt></ruby>って<ruby>人間<rt>にんげん</rt></ruby>のものやという<ruby>物<rt>もの</rt></ruby>は一つもございません。<ruby>皆<rt>みな</rt></ruby>、<ruby>親神様<rt>おやがみさま</rt></ruby>のものでございます。</p>
+            <p>それをめい／＼に、<ruby>身上<rt>みじょう</rt></ruby>をはじめとして、いろ／＼のものを<ruby>心<rt>こころ</rt></ruby>だけに<ruby>貸<rt>か</rt></ruby>し<ruby>与<rt>あた</rt></ruby>えてもろうて、<ruby>日々通<rt>にち／＼とお</rt></ruby>るのでございます。その<ruby>貸<rt>か</rt></ruby>し<ruby>与<rt>あた</rt></ruby>えて<ruby>頂<rt>いただ</rt></ruby>く<ruby>理<rt>り</rt></ruby>は<ruby>何処<rt>どこ</rt></ruby>にあるかと<ruby>申<rt>もう</rt></ruby>しますれば、<ruby>心<rt>こころ</rt></ruby>にあるのでございます。そこで、<ruby>心<rt>こころ</rt></ruby>一つが<ruby>我<rt>わ</rt></ruby>がの<ruby>理<rt>り</rt></ruby>、と<ruby>申<rt>もう</rt></ruby>します。</p>
+            <p>されば<ruby>身上<rt>みじょう</rt></ruby>は、<ruby>親神様<rt>おやがみさま</rt></ruby>が<ruby>宜<rt>よろ</rt></ruby>しきように<ruby>御守護下<rt>ごしゅごくだ</rt></ruby>されますから、<ruby>親神様<rt>おやがみさま</rt></ruby>におまかせ<ruby>申<rt>もう</rt></ruby>し、<ruby>日々<rt>にち／＼</rt></ruby>もたれて<ruby>通<rt>とお</rt></ruby>ればよろしゅうございますが、<ruby>心<rt>こころ</rt></ruby>はめい／＼のものであります<ruby>故<rt>ゆえ</rt></ruby>、お<ruby>話<rt>はなし</rt></ruby>を<ruby>聞<rt>き</rt></ruby>いては<ruby>改<rt>あらた</rt></ruby>め、<ruby>聞<rt>き</rt></ruby>いては<ruby>改<rt>あらた</rt></ruby>め、<ruby>日々<rt>にち／＼</rt></ruby>とだん／＼<ruby>改<rt>あらた</rt></ruby>めみがき<ruby>上<rt>あ</rt></ruby>げて、<ruby>通<rt>とお</rt></ruby>らして<ruby>頂<rt>いただ</rt></ruby>かねばなりません。</p>
+            <p><ruby>心<rt>こころ</rt></ruby>さえ、すみやかそうじして、みがき<ruby>上<rt>あ</rt></ruby>げ、あしき<ruby>心<rt>こころ</rt></ruby>を、さら／＼<ruby>持<rt>も</rt></ruby>ちませぬようになりましたら、<ruby>病<rt>や</rt></ruby>みわずらいという<ruby>事<rt>こと</rt></ruby>もなく、<ruby>火難<rt>かなん</rt></ruby>、<ruby>水難<rt>すいなん</rt></ruby>、<ruby>風難<rt>ふうなん</rt></ruby>も、<ruby>皆<rt>みな</rt></ruby>のがれさせて<ruby>頂<rt>いただ</rt></ruby>いて、<ruby>結構<rt>けっこう</rt></ruby>に<ruby>通<rt>とお</rt></ruby>らして<ruby>頂<rt>いただ</rt></ruby>けるのでございます。<ruby>病<rt>や</rt></ruby>まず、<ruby>弱<rt>よわ</rt></ruby>らず、百十五<ruby>歳定命<rt>さいじょうみょう</rt></ruby>とさだめをつけて、<ruby>生<rt>い</rt></ruby>き<ruby>通<rt>どお</rt></ruby>りの<ruby>道<rt>みち</rt></ruby>を、つけようとの<ruby>親神様<rt>おやがみさま</rt></ruby>の<ruby>仰<rt>おお</rt></ruby>せでございます。</p>
+            <p><ruby>親神様<rt>おやがみさま</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>で、<ruby>人間身<rt>にんげんみ</rt></ruby>の<ruby>内<rt>うち</rt></ruby>は、<ruby>自由自在<rt>じゆうじざい</rt></ruby>がかないます。<ruby>又食<rt>またく</rt></ruby>い<ruby>物<rt>もの</rt></ruby>、<ruby>着物<rt>きもの</rt></ruby>、<ruby>住<rt>す</rt></ruby>む<ruby>家<rt>いえ</rt></ruby>も、<ruby>皆親神様<rt>みなおやがみさま</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>で<ruby>出来<rt>でき</rt></ruby>るのであります。そしてめいめいの<ruby>心<rt>こころ</rt></ruby>の<ruby>理<rt>り</rt></ruby>に、<ruby>与<rt>あた</rt></ruby>えて<ruby>下<rt>くだ</rt></ruby>さるのであります。</p>
+          </section>
+
+          <!-- Section 3: 八つのほこり -->
+          <section id="shiori-sec-3" class="space-y-3 pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between border-l-4 border-amber-500 pl-2.5">
+              <h4 class="text-base font-bold text-[#1e3a5f]">八つのほこり</h4>
+              <span class="text-[11px] font-medium text-slate-400">二二〜二八頁</span>
+            </div>
+            <p>八つのほこりと<ruby>聞<rt>き</rt></ruby>かせて<ruby>頂<rt>いただ</rt></ruby>きまするは、をしい、ほしい、にくい、かわい、うらみ、はらだち、よく、こうまん、の八つでございまして、この八つのほこりの<ruby>心<rt>こころ</rt></ruby>というは、<ruby>日々<rt>にち／＼</rt></ruby>に、<ruby>知<rt>し</rt></ruby>らず／＼の<ruby>間<rt>あいだ</rt></ruby>に<ruby>使<rt>つか</rt></ruby>うものでございまして、<ruby>知<rt>し</rt></ruby>らず／＼の<ruby>間<rt>あいだ</rt></ruby>に<ruby>積<rt>つ</rt></ruby>り<ruby>重<rt>かさ</rt></ruby>なり<ruby>易<rt>やす</rt></ruby>きもの<ruby>故<rt>ゆえ</rt></ruby>に、ほこりとお<ruby>聞<rt>き</rt></ruby>かせ<ruby>下<rt>くだ</rt></ruby>されるので<ruby>御座<rt>ござ</rt></ruby>います。</p>
+            <p>そこでこのをしい、ほしい、にくい、かわい、うらみ、はらだち、よく、こうまん、の八つは<ruby>理<rt>り</rt></ruby>のかどめを<ruby>仰<rt>おお</rt></ruby>せられましたのであります<ruby>故<rt>ゆえ</rt></ruby>に、をしいと<ruby>申<rt>もう</rt></ruby>しても、<ruby>幾重<rt>いくえ</rt></ruby>にも、ほこりの<ruby>道<rt>みち</rt></ruby>はございます。ほしいと<ruby>申<rt>もう</rt></ruby>してもその<ruby>通<rt>とお</rt></ruby>り、その<ruby>外皆同様<rt>ほかみなどうよう</rt></ruby>で、ほこりの<ruby>心<rt>こころ</rt></ruby>や、ほこりの<ruby>行<rt>おこな</rt></ruby>いは、<ruby>幾千筋<rt>いくせんすじ</rt></ruby>あるともわかりません。</p>
+            <p>さればその<ruby>幾千筋<rt>いくせんすじ</rt></ruby>とも<ruby>限<rt>かぎ</rt></ruby>られぬ、ほこりの<ruby>心<rt>こころ</rt></ruby>、<ruby>行<rt>おこな</rt></ruby>いを一々<ruby>申<rt>もう</rt></ruby>し<ruby>述<rt>の</rt></ruby>べるはなか／＼<ruby>出来得<rt>できう</rt></ruby>る<ruby>事<rt>こと</rt></ruby>でありませんが、ほこりでなき<ruby>事<rt>こと</rt></ruby>を、ほこりと<ruby>思<rt>おも</rt></ruby>い<ruby>違<rt>ちが</rt></ruby>えたり、ほこりのことをほこりでないと<ruby>考<rt>かんが</rt></ruby>え<ruby>違<rt>ちが</rt></ruby>えてはなりませんから、そのかどめを<ruby>申<rt>もう</rt></ruby>し<ruby>上<rt>あ</rt></ruby>げます。</p>
+
+            <div class="space-y-2.5">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">をしいというは</strong>、おさめねばならぬものを、<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、かやさねばならぬものを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、<ruby>人<rt>ひと</rt></ruby>に<ruby>貸<rt>か</rt></ruby>すものを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、ぎりをするのを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、<ruby>人<rt>ひと</rt></ruby>に<ruby>分配<rt>ぶんぱい</rt></ruby>するのを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、なんじゅうにほどこすものを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、<ruby>人<rt>ひと</rt></ruby>の<ruby>為<rt>ため</rt></ruby>にひまを<ruby>費<rt>ついや</rt></ruby>すのを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>い、すべて<ruby>出<rt>だ</rt></ruby>すべきものを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>うは<ruby>申<rt>もう</rt></ruby>すまでもなく、<ruby>人<rt>ひと</rt></ruby>の<ruby>助<rt>たす</rt></ruby>かること、<ruby>人<rt>ひと</rt></ruby>の<ruby>為<rt>ため</rt></ruby>になることに<ruby>費<rt>ついや</rt></ruby>すものごとを<ruby>惜<rt>お</rt></ruby>しいと<ruby>思<rt>おも</rt></ruby>うは、ほこりでございます。<ruby>又身惜<rt>またみお</rt></ruby>しみという、<ruby>横着<rt>おうちゃく</rt></ruby>するのも、をしいのほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">ほしいというは</strong>、<ruby>分限<rt>ぶんげん</rt></ruby>にすぎたるものをほしいと<ruby>思<rt>おも</rt></ruby>い、<ruby>値<rt>あたい</rt></ruby>を<ruby>出<rt>だ</rt></ruby>さずにほしいと<ruby>思<rt>おも</rt></ruby>い、<ruby>人<rt>ひと</rt></ruby>の<ruby>物<rt>もの</rt></ruby>を<ruby>見<rt>み</rt></ruby>てほしいと<ruby>思<rt>おも</rt></ruby>い、すべて<ruby>己<rt>おの</rt></ruby>が<ruby>身分<rt>みぶん</rt></ruby>を<ruby>思<rt>おも</rt></ruby>わず、<ruby>足納<rt>たんのう</rt></ruby>をせずして、ほしい／＼という<ruby>心<rt>こころ</rt></ruby>がほこりであります。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">にくいというは</strong>、われの<ruby>気<rt>き</rt></ruby>にのらん、<ruby>又<rt>また</rt></ruby>は<ruby>虫<rt>むし</rt></ruby>がすかんとて、<ruby>罪<rt>つみ</rt></ruby>もなきものをにくいと<ruby>思<rt>おも</rt></ruby>い、そそうをしたり、あやまちがあったからとて、にくいと<ruby>思<rt>おも</rt></ruby>い、われに<ruby>無礼<rt>ぶれい</rt></ruby>をしたとてにくいと<ruby>思<rt>おも</rt></ruby>い、すべて、<ruby>自分<rt>じぶん</rt></ruby>の<ruby>気<rt>き</rt></ruby>ままの<ruby>心<rt>こころ</rt></ruby>、<ruby>邪<rt>じゃ</rt></ruby>けんの<ruby>心<rt>こころ</rt></ruby>から、<ruby>人<rt>ひと</rt></ruby>をにくいと<ruby>思<rt>おも</rt></ruby>うが、ほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">かわいというは</strong>、<ruby>可愛<rt>かわい</rt></ruby>という<ruby>愛情<rt>あいじょう</rt></ruby>のない<ruby>者<rt>もの</rt></ruby>はないが、その<ruby>愛情<rt>あいじょう</rt></ruby>に引かされたり、おぼれたりする。<ruby>愛着心<rt>あいちゃくしん</rt></ruby>と、<ruby>今<rt>いま</rt></ruby>一つ、<ruby>誰彼<rt>たれかれ</rt></ruby>のへだてして、その<ruby>者<rt>もの</rt></ruby>に<ruby>限<rt>かぎ</rt></ruby>り、<ruby>別段<rt>べつだん</rt></ruby>に<ruby>可愛<rt>かわい</rt></ruby>いという<ruby>偏愛心<rt>へんあいしん</rt></ruby>とが、ほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">うらみというは</strong>、<ruby>己<rt>おのれ</rt></ruby>の<ruby>思<rt>おも</rt></ruby>わくを、<ruby>邪魔<rt>じゃま</rt></ruby>せられたとてうらみ、<ruby>人<rt>ひと</rt></ruby>を<ruby>不親切<rt>ふしんせつ</rt></ruby>だというてうらみ、<ruby>又<rt>また</rt></ruby>、<ruby>人<rt>ひと</rt></ruby>の<ruby>親切<rt>しんせつ</rt></ruby>もかえってあだにとってうらみ、人のそそうも、<ruby>意地<rt>いじ</rt></ruby>からしたように<ruby>思<rt>おも</rt></ruby>うてうらみ、すべて、<ruby>己<rt>おのれ</rt></ruby>のあしきを<ruby>省<rt>かえり</rt></ruby>みず、<ruby>人<rt>ひと</rt></ruby>をうらむは<ruby>勿論<rt>もちろん</rt></ruby>、すべては<ruby>因縁<rt>いんねん</rt></ruby>の<ruby>理<rt>り</rt></ruby>からなるという<ruby>理<rt>り</rt></ruby>を<ruby>悟<rt>さと</rt></ruby>らずに、<ruby>只人<rt>ただひと</rt></ruby>をあしく<ruby>思<rt>おも</rt></ruby>うてうらむがほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">はらだちというは</strong>、<ruby>人<rt>ひと</rt></ruby>が<ruby>自分<rt>じぶん</rt></ruby>の<ruby>気<rt>き</rt></ruby>に<ruby>入<rt>い</rt></ruby>らぬ<ruby>事<rt>こと</rt></ruby>をいったとてはらたち、まちがった<ruby>事<rt>こと</rt></ruby>したとて、はら<ruby>立<rt>だ</rt></ruby>ち、<ruby>自分<rt>じぶん</rt></ruby>がおもしろくない<ruby>為<rt>ため</rt></ruby>に、さもなきことに<ruby>腹立<rt>はらだ</rt></ruby>ち、すべて、<ruby>広<rt>ひろ</rt></ruby>く<ruby>大<rt>おお</rt></ruby>きい<ruby>心<rt>こころ</rt></ruby>を<ruby>持<rt>も</rt></ruby>たず、かんにん、<ruby>辛抱<rt>しんぼう</rt></ruby>をせずして、<ruby>気短<rt>きみじか</rt></ruby>な<ruby>心<rt>こころ</rt></ruby>から、はらたてるがほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">よくというは</strong>、<ruby>人並<rt>ひとなみ</rt></ruby>よりは、よけい<ruby>己<rt>おの</rt></ruby>が<ruby>身<rt>み</rt></ruby>につけたいという<ruby>心<rt>こころ</rt></ruby>、<ruby>理<rt>り</rt></ruby>にかなわんでも、<ruby>人<rt>ひと</rt></ruby>が<ruby>許<rt>ゆる</rt></ruby>さんでも、<ruby>取得<rt>とりう</rt></ruby>る<ruby>限<rt>かぎ</rt></ruby>りはとり<ruby>込<rt>こ</rt></ruby>みたいという<ruby>心<rt>こころ</rt></ruby>。一つかみに<ruby>無理<rt>むり</rt></ruby>なもうけ、<ruby>不義<rt>ふぎ</rt></ruby>なもうけをしたいという<ruby>心<rt>こころ</rt></ruby>、あるが<ruby>上<rt>うえ</rt></ruby>にも<ruby>何<rt>なん</rt></ruby>ぼでも、わがものとしておきたい<ruby>心<rt>こころ</rt></ruby>、すべて、<ruby>一般<rt>いっぱん</rt></ruby>によくの<ruby>深<rt>ふか</rt></ruby>い<ruby>人<rt>ひと</rt></ruby>やと<ruby>言<rt>い</rt></ruby>われるような<ruby>心<rt>こころ</rt></ruby>と、ごうき、ごうよくというようなよくがほこり。</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                <p><strong class="text-[#1e3a5f]">こうまんというは</strong>、<ruby>知<rt>し</rt></ruby>らぬことも<ruby>知<rt>し</rt></ruby>った<ruby>顔<rt>かお</rt></ruby>で<ruby>通<rt>とお</rt></ruby>りたい。<ruby>人<rt>ひと</rt></ruby>よりもえらい<ruby>顔<rt>かお</rt></ruby>して<ruby>通<rt>とお</rt></ruby>りたい。<ruby>威張<rt>いば</rt></ruby>って<ruby>通<rt>とお</rt></ruby>りたい。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>言<rt>い</rt></ruby>いじょうは、<ruby>是非<rt>ぜひ</rt></ruby>でも<ruby>通<rt>とお</rt></ruby>したい。<ruby>自分<rt>じぶん</rt></ruby>の<ruby>非<rt>ひ</rt></ruby>は<ruby>理<rt>り</rt></ruby>にして<ruby>通<rt>とお</rt></ruby>りたい。<ruby>人<rt>ひと</rt></ruby>のいい<ruby>状<rt>じょう</rt></ruby>は、なるべくうちけしたい、さからいたいというような<ruby>心<rt>こころ</rt></ruby>。すべて、<ruby>一般<rt>いっぱん</rt></ruby>からあの<ruby>人<rt>ひと</rt></ruby>はえらそうにする<ruby>人<rt>ひと</rt></ruby>やとか、あの<ruby>人<rt>ひと</rt></ruby>は<ruby>我<rt>が</rt></ruby>が<ruby>強<rt>つよ</rt></ruby>い<ruby>人<rt>ひと</rt></ruby>やとか、<ruby>言<rt>い</rt></ruby>われるような、<ruby>高<rt>たか</rt></ruby>ぶる<ruby>心<rt>こころ</rt></ruby>と、<ruby>強情<rt>ごうじょう</rt></ruby>とは、こうまんのほこりでございます。</p>
+              </div>
+            </div>
+
+            <p>このような、いろ／＼<ruby>様々<rt>さまざま</rt></ruby>の<ruby>心<rt>こころ</rt></ruby>のにごり、<ruby>心得違<rt>こころえちが</rt></ruby>いが、<ruby>日々身<rt>にち／＼み</rt></ruby>の<ruby>行<rt>おこな</rt></ruby>いにあらわれていきますから、<ruby>結構<rt>けっこう</rt></ruby>な<ruby>楽<rt>たの</rt></ruby>しい<ruby>世界<rt>せかい</rt></ruby>が、ねたみ<ruby>合<rt>あ</rt></ruby>いや、そねみ<ruby>合<rt>あ</rt></ruby>い、けんかや、<ruby>口論<rt>こうろん</rt></ruby>、<ruby>罪<rt>つみ</rt></ruby>つくり、おもしろくない<ruby>世<rt>よ</rt></ruby>となるのでございます。<ruby>又<rt>また</rt></ruby>その<ruby>心得違<rt>こころえちが</rt></ruby>いが、つもり<ruby>重<rt>かさ</rt></ruby>なり、めい／＼に<ruby>天<rt>てん</rt></ruby>の<ruby>理<rt>り</rt></ruby>に<ruby>迫<rt>せま</rt></ruby>って、<ruby>身上<rt>みじょう</rt></ruby>のわずらいや、うれい、さいなんとなって、<ruby>苦<rt>くる</rt></ruby>しまにゃならんので<ruby>御座<rt>ござ</rt></ruby>います。</p>
+            <p><ruby>依<rt>よ</rt></ruby>ってお<ruby>互<rt>たが</rt></ruby>いに、この<ruby>御道<rt>おみち</rt></ruby>の<ruby>理<rt>り</rt></ruby>を<ruby>聞<rt>き</rt></ruby>かして<ruby>頂<rt>いただ</rt></ruby>いて、<ruby>信心<rt>しんじん</rt></ruby>さして<ruby>頂<rt>いただ</rt></ruby>く<ruby>上<rt>うえ</rt></ruby>は、<ruby>前申<rt>まえもう</rt></ruby>し<ruby>上<rt>あ</rt></ruby>げますところの、すべての<ruby>心得違<rt>こころえちが</rt></ruby>いを<ruby>改<rt>あらた</rt></ruby>め、<ruby>心<rt>こころ</rt></ruby>のにごりを<ruby>澄<rt>す</rt></ruby>まして<ruby>終<rt>しま</rt></ruby>い、あざやか、<ruby>誠<rt>まこと</rt></ruby>の<ruby>心<rt>こころ</rt></ruby>を、<ruby>日々<rt>にち／＼</rt></ruby>に<ruby>働<rt>はたら</rt></ruby>かしていくならば、おいおいと、<ruby>誠<rt>まこと</rt></ruby>の<ruby>理<rt>り</rt></ruby>が<ruby>積<rt>つ</rt></ruby>り<ruby>重<rt>かさ</rt></ruby>なれば、<ruby>天<rt>てん</rt></ruby>の<ruby>理<rt>り</rt></ruby>として、<ruby>難儀<rt>なんぎ</rt></ruby>、<ruby>不自由<rt>ふじゆう</rt></ruby>は<ruby>出来<rt>でき</rt></ruby>やせん。やもうと<ruby>言<rt>い</rt></ruby>うても、やまれやせんと、<ruby>聞<rt>き</rt></ruby>かせられますによって、なんでも、<ruby>誠<rt>まこと</rt></ruby>一つを<ruby>日々<rt>にち／＼</rt></ruby>に<ruby>行<rt>おこな</rt></ruby>わして<ruby>頂<rt>いただ</rt></ruby>かにゃなりません。</p>
+          </section>
+
+          <!-- Section 4: 誠真実 -->
+          <section id="shiori-sec-4" class="space-y-3 pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between border-l-4 border-amber-500 pl-2.5">
+              <h4 class="text-base font-bold text-[#1e3a5f]"><ruby>誠真実<rt>まことしんじつ</rt></ruby></h4>
+              <span class="text-[11px] font-medium text-slate-400">二九〜三二頁</span>
+            </div>
+            <p><ruby>誠真実<rt>まことしんじつ</rt></ruby>というは、たゞ、<ruby>正直<rt>しょうじき</rt></ruby>にさえして、<ruby>自分<rt>じぶん</rt></ruby>だけ<ruby>慎<rt>つつし</rt></ruby>んでいれば、それでよい、というわけのものじゃありません。<ruby>誠<rt>まこと</rt></ruby>の<ruby>理<rt>り</rt></ruby>を、<ruby>日々<rt>にち／＼</rt></ruby>に<ruby>働<rt>はたら</rt></ruby>かしていくという、<ruby>働<rt>はたら</rt></ruby>きがなくては、<ruby>真実<rt>しんじつ</rt></ruby>とは<ruby>申<rt>もう</rt></ruby>せません。そこで、たすけ一条とも、<ruby>聞<rt>き</rt></ruby>かせられます。<ruby>互<rt>たが</rt></ruby>い<ruby>立<rt>た</rt></ruby>て<ruby>合<rt>あ</rt></ruby>い、<ruby>扶<rt>たす</rt></ruby>け<ruby>合<rt>あ</rt></ruby>いが、<ruby>第一<rt>だいいち</rt></ruby>でございますによって、<ruby>少<rt>すこ</rt></ruby>しでも、<ruby>人<rt>ひと</rt></ruby>のよいよう、<ruby>喜<rt>よろこ</rt></ruby>ぶよう、<ruby>救<rt>たす</rt></ruby>かるように、<ruby>心<rt>こころ</rt></ruby>を<ruby>働<rt>はたら</rt></ruby>かしていかねばなりません。そこで八つのほこりも、わが<ruby>心<rt>こころ</rt></ruby>につけんばかりでなく、<ruby>人<rt>ひと</rt></ruby>にもこのほこりをつけさせぬように、せにゃなりません。まず<ruby>己<rt>おのれ</rt></ruby>がほしいものならば、<ruby>人<rt>ひと</rt></ruby>もほしいにちがいない。<ruby>人<rt>ひと</rt></ruby>にほしいという、ほこりをつけさせまいと<ruby>思<rt>おも</rt></ruby>えば、わがものもわけさして<ruby>頂<rt>いただ</rt></ruby>くようにし、一つのものは<ruby>半分<rt>はんぶん</rt></ruby>わけても、ほしいのほこりを、つけさせぬようにするのが、<ruby>真実<rt>しんじつ</rt></ruby>、<ruby>誠<rt>まこと</rt></ruby>のはたらきです。</p>
+            <p>われが<ruby>見<rt>み</rt></ruby>て、をしいと<ruby>思<rt>おも</rt></ruby>われるようなものならば、<ruby>人<rt>ひと</rt></ruby>もをしいに<ruby>違<rt>ちが</rt></ruby>いないによって、<ruby>忘<rt>わす</rt></ruby>れたものも<ruby>速<rt>すみ</rt></ruby>やかにかえさして<ruby>頂<rt>いただ</rt></ruby>き、また、<ruby>天<rt>てん</rt></ruby>よりお<ruby>与<rt>あた</rt></ruby>え<ruby>下<rt>くだ</rt></ruby>されて、<ruby>天<rt>てん</rt></ruby>の<ruby>御守護<rt>ごしゅご</rt></ruby>で<ruby>出来<rt>でき</rt></ruby>たものなら、たとえ一<ruby>寸<rt>すん</rt></ruby>のきれ、一<ruby>粒<rt>つぶ</rt></ruby>の<ruby>穀物<rt>こくもつ</rt></ruby>でも、すたらんように<ruby>心<rt>こころ</rt></ruby>がけ、すべて、<ruby>物<rt>もの</rt></ruby>が<ruby>無駄<rt>むだ</rt></ruby>にならぬよう、<ruby>粗<rt>そ</rt></ruby>りゃくにならぬよう、<ruby>大切<rt>たいせつ</rt></ruby>にして、そうして一<ruby>方<rt>ぽう</rt></ruby>、一<ruby>列兄弟<rt>れつきょうだい</rt></ruby>のなんじゅうを<ruby>救<rt>すく</rt></ruby>う<ruby>心<rt>こころ</rt></ruby>をはたらかし、わが<ruby>身<rt>み</rt></ruby>かわい、わが<ruby>子可愛<rt>こかわい</rt></ruby>ければ、<ruby>人<rt>ひと</rt></ruby>の<ruby>身<rt>み</rt></ruby>をいたわり、<ruby>人<rt>ひと</rt></ruby>の<ruby>子<rt>こ</rt></ruby>をかわいがる<ruby>心<rt>こころ</rt></ruby>をもち、<ruby>罪<rt>つみ</rt></ruby>のにくむべきを<ruby>知<rt>し</rt></ruby>るならば、<ruby>罪<rt>つみ</rt></ruby>をおかさせぬよう、<ruby>己<rt>おのれ</rt></ruby>も<ruby>罪<rt>つみ</rt></ruby>をおかさぬように、<ruby>心<rt>こころ</rt></ruby>をはたらかし、<ruby>人<rt>ひと</rt></ruby>の<ruby>過<rt>あやま</rt></ruby>ちも、わが<ruby>身<rt>み</rt></ruby>にかついで<ruby>通<rt>とお</rt></ruby>る<ruby>心<rt>こころ</rt></ruby>になり、うらみがほこりと<ruby>知<rt>し</rt></ruby>った<ruby>上<rt>うえ</rt></ruby>は、<ruby>人<rt>ひと</rt></ruby>にうらまれるような<ruby>行<rt>おこな</rt></ruby>いをせんように、はらだちがほこりなれば、<ruby>人<rt>ひと</rt></ruby>にはら<ruby>立<rt>だ</rt></ruby>たせるような<ruby>言葉<rt>ことば</rt></ruby>をつかわんよう、<ruby>通常<rt>つうじょう</rt></ruby>よくのないものはございませぬ<ruby>故<rt>ゆえ</rt></ruby>、よくのほこりをつけんよう、<ruby>色欲<rt>しきよく</rt></ruby>や、ごうよくの<ruby>間違<rt>まちが</rt></ruby>いに<ruby>落<rt>お</rt></ruby>ち<ruby>入<rt>い</rt></ruby>らぬように、<ruby>人<rt>ひと</rt></ruby>の<ruby>世話<rt>せわ</rt></ruby>もさして<ruby>頂<rt>いただ</rt></ruby>く、こうまんの<ruby>心<rt>こころ</rt></ruby>ではなくとも、<ruby>人<rt>ひと</rt></ruby>にはずかしめられたり、ふみつけられたりして、<ruby>何<rt>なん</rt></ruby>とも<ruby>思<rt>おも</rt></ruby>わぬものはありますまい。されば<ruby>人<rt>ひと</rt></ruby>に<ruby>恥<rt>はじ</rt></ruby>かさんよう、<ruby>人<rt>ひと</rt></ruby>と<ruby>人<rt>ひと</rt></ruby>との<ruby>仲<rt>なか</rt></ruby>もとりつくろい、<ruby>人<rt>ひと</rt></ruby>をたてて、<ruby>何事<rt>なにごと</rt></ruby>も<ruby>人<rt>ひと</rt></ruby>の<ruby>心<rt>こころ</rt></ruby>に<ruby>満足<rt>まんぞく</rt></ruby>あたえるよう、<ruby>日々<rt>にち／＼</rt></ruby>に<ruby>互<rt>たが</rt></ruby>い<ruby>立<rt>た</rt></ruby>て<ruby>合<rt>あ</rt></ruby>い、<ruby>扶<rt>たす</rt></ruby>け<ruby>合<rt>あ</rt></ruby>いという<ruby>心<rt>こころ</rt></ruby>を<ruby>働<rt>はたら</rt></ruby>かしていくように、お<ruby>願<rt>ねが</rt></ruby>いします。</p>
           </section>
         </article>
       </div>
@@ -1630,7 +1811,7 @@
 
       // Main Tab switching
       function switchMainTab(tabName) {
-        const tabs = ['list', 'places', 'monthly', 'chart', 'lecture'];
+        const tabs = ['list', 'places', 'monthly', 'chart', 'lecture', 'shiori'];
         tabs.forEach(function (t) {
           const btn = document.querySelector('[data-main-tab="' + t + '"]');
           const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -1691,6 +1872,37 @@
         document.getElementById('jumpToLectureTabBtn').addEventListener('click', function () {
           switchMainTab('lecture');
           document.getElementById('tabLecture').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Open Shiori from top card or successor panel
+        ['openShioriTopBtn', 'jumpToShioriBtn'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            switchMainTab('shiori');
+            document.getElementById('tabShiori').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+
+        // Shiori reading controls (ruby & font size)
+        document.getElementById('shioriRubyToggleBtn').addEventListener('click', function () {
+          const body = document.getElementById('shioriBody');
+          const hidden = body.classList.toggle('hide-ruby');
+          this.textContent = hidden ? 'ふりがな：非表示' : 'ふりがな：表示';
+        });
+        document.getElementById('shioriFontNormalBtn').addEventListener('click', function () {
+          document.getElementById('shioriBody').classList.remove('shiori-large');
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('shioriFontLargeBtn');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
+        });
+        document.getElementById('shioriFontLargeBtn').addEventListener('click', function () {
+          document.getElementById('shioriBody').classList.add('shiori-large');
+          this.classList.add('subtab-active');
+          this.classList.remove('text-slate-600');
+          const other = document.getElementById('shioriFontNormalBtn');
+          other.classList.remove('subtab-active');
+          other.classList.add('text-slate-600');
         });
 
         // Detail modal
